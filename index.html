@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waste → Energy · Revision Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   WASTE → ENERGY · Revision Console
+   Design language: plant control-room / blueprint schematic.
+   ========================================================= */
+
+:root{
+  --bg: #0e151d;
+  --bg-grid: #111a23;
+  --panel: #161f2a;
+  --panel-2: #1c2733;
+  --panel-3: #212d3a;
+  --line: #2a3745;
+  --line-soft: #202b37;
+  --ink: #e9eff5;
+  --ink-dim: #93a4b5;
+  --ink-faint: #5f7080;
+  --teal: #34c3a6;
+  --teal-dim: #1f7a68;
+  --amber: #f2a71b;
+  --amber-dim: #a8730a;
+  --red: #ef5a5a;
+  --red-dim: #7a2c2c;
+  --green: #3ecf8e;
+
+  --font-display: "Space Grotesk", "IBM Plex Sans", sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+*{ box-sizing: border-box; }
+
+html{ color-scheme: dark; }
+
+body{
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(52,195,166,0.06), transparent 40%),
+    radial-gradient(circle at 88% 92%, rgba(242,167,27,0.05), transparent 45%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* faint engineering grid, ambient only */
+.scanline-overlay{
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at 50% 20%, black, transparent 75%);
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(22,31,42,0.9), rgba(22,31,42,0.55));
+  backdrop-filter: blur(6px);
+  flex-wrap: wrap;
+}
+.brand{ display: flex; align-items: center; gap: 12px; }
+.brand-mark{ color: var(--amber); display: flex; }
+.brand-text{ display: flex; flex-direction: column; line-height: 1.15; }
+.brand-title{
+  font-family: var(--font-display); font-weight: 700; font-size: 1.05rem;
+  letter-spacing: 0.06em;
+}
+.brand-sub{ font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-faint); letter-spacing: 0.03em; margin-top: 3px; }
+
+.tabnav{ display: flex; gap: 4px; background: var(--panel-2); padding: 4px; border-radius: var(--radius); border: 1px solid var(--line); }
+.tab-btn{
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-dim); background: transparent; border: none; padding: 9px 18px; border-radius: 7px;
+  cursor: pointer; transition: color 0.15s, background 0.15s;
+}
+.tab-btn:hover{ color: var(--ink); }
+.tab-btn.is-active{ background: var(--teal-dim); color: #d9fff3; }
+
+/* ---------- layout ---------- */
+main{ position: relative; z-index: 1; flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
+
+.panel{ display: none; }
+.panel.is-active{ display: block; animation: fadeIn 0.25s ease; }
+@keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform: translateY(0);} }
+
+h1{ font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2{ font-family: var(--font-display); font-weight: 600; }
+h3{ font-family: var(--font-display); font-weight: 600; }
+
+.notes-intro p{ color: var(--ink-dim); max-width: 62ch; margin: 0 0 26px; }
+.tag-hl{ color: var(--amber); font-weight: 600; }
+
+/* ---------- key numbers strip ---------- */
+.numbers-strip{
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px; margin-bottom: 34px;
+}
+.num-card{
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 12px 14px; position: relative; overflow: hidden;
+}
+.num-card::before{
+  content: ""; position: absolute; top:0; left:0; width: 3px; height: 100%;
+  background: var(--amber);
+}
+.num-value{ font-family: var(--font-mono); font-size: 1.15rem; font-weight: 600; color: var(--amber); display: block; }
+.num-unit{ font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-faint); }
+.num-label{ display: block; font-size: 0.75rem; color: var(--ink-dim); margin-top: 4px; }
+
+/* ---------- accordion ---------- */
+.accordion{ display: flex; flex-direction: column; gap: 10px; }
+.acc-item{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.acc-head{
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: transparent; border: none; color: var(--ink); text-align: left;
+  padding: 16px 18px; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 1rem;
+}
+.acc-head:hover{ background: var(--panel-2); }
+.acc-head-left{ display: flex; align-items: center; gap: 12px; }
+.acc-chip{
+  font-family: var(--font-mono); font-size: 0.68rem; color: var(--teal); border: 1px solid var(--teal-dim);
+  padding: 2px 8px; border-radius: 20px; letter-spacing: 0.02em;
+}
+.acc-caret{ color: var(--ink-faint); transition: transform 0.2s; flex-shrink: 0; }
+.acc-item.is-open .acc-caret{ transform: rotate(180deg); }
+.acc-body{ max-height: 0; overflow: hidden; transition: max-height 0.28s ease; }
+.acc-item.is-open .acc-body{ max-height: 4000px; }
+.acc-body-inner{ padding: 4px 18px 22px; border-top: 1px solid var(--line-soft); }
+.note-block{ margin-top: 16px; }
+.note-block h4{
+  font-family: var(--font-mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--teal); margin: 0 0 8px; font-weight: 600;
+}
+.note-block p{ color: var(--ink-dim); margin: 0; font-size: 0.93rem; }
+.note-block ul{ margin: 0; padding-left: 18px; color: var(--ink-dim); font-size: 0.93rem; }
+.note-block li{ margin-bottom: 5px; }
+.note-block li::marker{ color: var(--amber); }
+
+/* ---------- buttons ---------- */
+.btn-primary{
+  font-family: var(--font-mono); font-size: 0.85rem; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--amber); color: #201404; border: none; padding: 13px 26px; border-radius: var(--radius-sm);
+  cursor: pointer; font-weight: 600; transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+  box-shadow: 0 0 0 rgba(242,167,27,0);
+}
+.btn-primary:hover:not(:disabled){ background: #ffb733; box-shadow: 0 4px 18px rgba(242,167,27,0.25); }
+.btn-primary:active:not(:disabled){ transform: translateY(1px); }
+.btn-primary:disabled{ background: var(--panel-3); color: var(--ink-faint); cursor: not-allowed; }
+
+.btn-ghost{
+  font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.03em; text-transform: uppercase;
+  background: transparent; color: var(--ink-dim); border: 1px solid var(--line); padding: 10px 18px;
+  border-radius: var(--radius-sm); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+}
+.btn-ghost:hover{ color: var(--ink); border-color: var(--ink-faint); }
+
+/* ---------- quiz setup ---------- */
+.quiz-stage{ display: none; }
+.quiz-stage.is-active{ display: block; animation: fadeIn 0.25s ease; }
+.stage-sub{ color: var(--ink-dim); max-width: 58ch; margin: 0 0 26px; }
+
+.setup-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 560px; margin-bottom: 22px; }
+@media (max-width: 560px){ .setup-grid{ grid-template-columns: 1fr; } }
+.setup-field{ display: flex; flex-direction: column; gap: 8px; }
+.setup-field label{ font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); }
+.setup-field select{
+  background: var(--panel); border: 1px solid var(--line); color: var(--ink); padding: 11px 12px;
+  border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 0.92rem; cursor: pointer;
+}
+.setup-field select:focus{ outline: 2px solid var(--teal); outline-offset: 1px; }
+.setup-meta{ margin-top: 18px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-faint); }
+
+/* ---------- quiz HUD ---------- */
+.quiz-hud{
+  display: flex; align-items: center; gap: 24px; margin-bottom: 26px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px;
+}
+.gauge-wrap{ position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+.gauge-svg{ transform: rotate(-90deg); }
+.gauge-track{ fill: none; stroke: var(--line); stroke-width: 9; }
+.gauge-fill{
+  fill: none; stroke: var(--amber); stroke-width: 9; stroke-linecap: round;
+  stroke-dasharray: 377; stroke-dashoffset: 377; transition: stroke-dashoffset 0.4s ease;
+}
+.gauge-readout{
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+}
+.gauge-readout #gauge-current, #results-pct{ font-size: 1.35rem; font-weight: 600; color: var(--ink); }
+.gauge-slash{ color: var(--ink-faint); margin: 0 1px; }
+.gauge-readout #gauge-total{ color: var(--ink-faint); font-size: 1.05rem; }
+.gauge-label{ font-size: 0.6rem; color: var(--ink-faint); letter-spacing: 0.08em; margin-top: 3px; }
+
+.hud-stats{ display: flex; gap: 28px; flex: 1; flex-wrap: wrap; }
+.hud-stat{ display: flex; flex-direction: column; }
+.hud-num{ font-family: var(--font-mono); font-size: 1.3rem; font-weight: 600; color: var(--teal); }
+.hud-lbl{ font-size: 0.72rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+/* ---------- question card ---------- */
+.qcard{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 26px 22px; }
+.qcard-meta{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.qcard-index{ font-family: var(--font-mono); color: var(--amber); font-size: 0.85rem; font-weight: 600; }
+.qcard-topic{ font-family: var(--font-mono); color: var(--ink-faint); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.qcard-question{ font-size: 1.2rem; font-weight: 600; margin: 0 0 20px; line-height: 1.4; }
+
+.options{ display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.opt-btn{
+  display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+  padding: 13px 16px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.95rem;
+  font-family: var(--font-body); transition: border-color 0.12s, background 0.12s;
+}
+.opt-btn:hover:not(:disabled){ border-color: var(--teal-dim); background: var(--panel-3); }
+.opt-letter{
+  font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-faint); border: 1px solid var(--line);
+  width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.opt-btn.is-correct{ border-color: var(--green); background: rgba(62,207,142,0.1); }
+.opt-btn.is-correct .opt-letter{ background: var(--green); color: #08301c; border-color: var(--green); }
+.opt-btn.is-wrong{ border-color: var(--red); background: rgba(239,90,90,0.1); }
+.opt-btn.is-wrong .opt-letter{ background: var(--red); color: #310a0a; border-color: var(--red); }
+.opt-btn:disabled{ cursor: default; }
+.opt-btn.is-dim{ opacity: 0.5; }
+
+.feedback{ font-size: 0.9rem; color: var(--ink-dim); min-height: 1.4em; margin-bottom: 6px; padding: 12px 14px; border-radius: var(--radius-sm); display: none; }
+.feedback.is-visible{ display: block; }
+.feedback.is-correct{ background: rgba(62,207,142,0.08); border: 1px solid rgba(62,207,142,0.25); }
+.feedback.is-wrong{ background: rgba(239,90,90,0.08); border: 1px solid rgba(239,90,90,0.25); }
+.feedback strong{ color: var(--ink); }
+
+.btn-next{ width: 100%; }
+
+/* ---------- results ---------- */
+.results-summary{ display: flex; gap: 32px; align-items: center; flex-wrap: wrap; margin-bottom: 28px; }
+.results-gauge-wrap{ position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+.results-breakdown{ flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 10px; }
+.bd-row{ display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+.bd-topic{ width: 190px; flex-shrink: 0; color: var(--ink-dim); }
+.bd-bar-track{ flex: 1; height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bd-bar-fill{ height: 100%; background: var(--teal); }
+.bd-frac{ font-family: var(--font-mono); color: var(--ink-faint); width: 46px; text-align: right; flex-shrink: 0; }
+
+.results-actions{ display: flex; gap: 12px; margin-bottom: 34px; flex-wrap: wrap; }
+
+.review-heading{ font-size: 1rem; color: var(--ink-dim); margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); font-weight: 600; }
+.review-list{ display: flex; flex-direction: column; gap: 10px; }
+.review-item{ background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: var(--radius-sm); padding: 14px 16px; }
+.review-item.is-correct{ border-left-color: var(--green); }
+.review-q{ font-weight: 600; margin-bottom: 6px; font-size: 0.92rem; }
+.review-row{ font-size: 0.85rem; color: var(--ink-dim); margin-top: 3px; }
+.review-row .lbl{ color: var(--ink-faint); font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; margin-right: 6px; }
+.review-your{ color: var(--red); }
+.review-correct{ color: var(--green); }
+
+/* ---------- footer ---------- */
+.site-footer{
+  position: relative; z-index: 1; text-align: center; padding: 18px; font-size: 0.75rem; color: var(--ink-faint);
+  font-family: var(--font-mono); border-top: 1px solid var(--line-soft);
+}
+
+/* ---------- scrollbar (webkit) ---------- */
+::-webkit-scrollbar{ width: 10px; }
+::-webkit-scrollbar-track{ background: var(--bg); }
+::-webkit-scrollbar-thumb{ background: var(--panel-3); border-radius: 6px; }
+
+/* ---------- focus visibility ---------- */
+button:focus-visible, select:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+</style>
+</head>
+<body>
+
+<div class="scanline-overlay" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">
+      <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+        <path d="M20 3 L34 20 L20 37 L6 20 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M20 10 L27 20 L20 30 L13 20 Z" fill="currentColor" opacity="0.85"/>
+      </svg>
+    </span>
+    <div class="brand-text">
+      <span class="brand-title">WASTE&nbsp;→&nbsp;ENERGY</span>
+      <span class="brand-sub">Revision Console · 242-item bank</span>
+    </div>
+  </div>
+  <nav class="tabnav" role="tablist" aria-label="Sections">
+    <button class="tab-btn is-active" data-tab="notes" role="tab" aria-selected="true">Study Notes</button>
+    <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">Quiz</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ============ STUDY NOTES ============ -->
+  <section id="panel-notes" class="panel is-active">
+    <div class="notes-intro">
+      <h1>Source-based study notes</h1>
+      <p>Built from six uploaded files: Introduction to Waste to Energy, Catalysis, Conversion Devices, MSW, Industrial Solid Waste Management, and the 1970 Carbon &amp; Hydrogen Determination report. Numbers in <span class="tag-hl">amber</span> are the figures most worth memorising cold.</p>
+    </div>
+
+    <div class="numbers-strip" id="numbers-strip"></div>
+
+    <div class="accordion" id="notes-accordion"></div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="panel-quiz" class="panel">
+
+    <!-- Setup screen -->
+    <div id="quiz-setup" class="quiz-stage is-active">
+      <h1>Configure your run</h1>
+      <p class="stage-sub">Every attempt reshuffles both question order and option order — no two runs look the same.</p>
+
+      <div class="setup-grid">
+        <div class="setup-field">
+          <label for="topic-select">Topic</label>
+          <select id="topic-select">
+            <option value="__all__">All topics (242)</option>
+          </select>
+        </div>
+        <div class="setup-field">
+          <label for="length-select">Session length</label>
+          <select id="length-select">
+            <option value="all">Full set</option>
+            <option value="25">25 questions</option>
+            <option value="50">50 questions</option>
+            <option value="100">100 questions</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="start-quiz-btn" class="btn-primary">Start run</button>
+
+      <div class="setup-meta" id="setup-meta"></div>
+    </div>
+
+    <!-- Active quiz screen -->
+    <div id="quiz-active" class="quiz-stage">
+      <div class="quiz-hud">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 140 140" width="120" height="120" class="gauge-svg">
+            <circle cx="70" cy="70" r="60" class="gauge-track"/>
+            <circle cx="70" cy="70" r="60" class="gauge-fill" id="gauge-fill"/>
+          </svg>
+          <div class="gauge-readout">
+            <span id="gauge-current">0</span><span class="gauge-slash">/</span><span id="gauge-total">0</span>
+            <span class="gauge-label">ANSWERED</span>
+          </div>
+        </div>
+        <div class="hud-stats">
+          <div class="hud-stat">
+            <span class="hud-num" id="hud-score">0</span>
+            <span class="hud-lbl">Correct</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-num" id="hud-accuracy">—</span>
+            <span class="hud-lbl">Accuracy</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-num" id="hud-topic">—</span>
+            <span class="hud-lbl">Topic</span>
+          </div>
+        </div>
+        <button id="quit-quiz-btn" class="btn-ghost">End run</button>
+      </div>
+
+      <div class="qcard" id="qcard">
+        <div class="qcard-meta">
+          <span class="qcard-index" id="qcard-index">Q1</span>
+          <span class="qcard-topic" id="qcard-topic-tag">Topic</span>
+        </div>
+        <h2 class="qcard-question" id="qcard-question">Question text</h2>
+        <div class="options" id="qcard-options"></div>
+        <div class="feedback" id="qcard-feedback"></div>
+        <button class="btn-primary btn-next" id="next-btn" disabled>Answer to continue</button>
+      </div>
+    </div>
+
+    <!-- Results screen -->
+    <div id="quiz-results" class="quiz-stage">
+      <h1>Run complete</h1>
+      <div class="results-summary">
+        <div class="results-gauge-wrap">
+          <svg viewBox="0 0 160 160" width="160" height="160" class="gauge-svg">
+            <circle cx="80" cy="80" r="68" class="gauge-track"/>
+            <circle cx="80" cy="80" r="68" class="gauge-fill" id="results-gauge-fill"/>
+          </svg>
+          <div class="gauge-readout">
+            <span id="results-pct">0%</span>
+            <span class="gauge-label">SCORE</span>
+          </div>
+        </div>
+        <div class="results-breakdown" id="results-breakdown"></div>
+      </div>
+
+      <div class="results-actions">
+        <button class="btn-primary" id="retry-missed-btn">Retry missed only</button>
+        <button class="btn-ghost" id="restart-btn">New run</button>
+      </div>
+
+      <h3 class="review-heading">Review</h3>
+      <div class="review-list" id="review-list"></div>
+    </div>
+
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <span>Local revision tool · runs entirely in your browser, no data leaves this page.</span>
+</footer>
+
+<script>
+const QUESTIONS = [{"q": "Which statement best matches the file's definition of waste?", "options": ["Only hazardous material", "Unwanted or unusable material", "Only biodegradable material", "Only industrial by-product"], "correct": "Unwanted or unusable material", "explanation": "The file describes waste as unwanted/unusable material and also as discarded/defective material and by-products.", "topic": "Introduction to Waste to Energy"}, {"q": "Waste is also presented as a potential source for a:", "options": ["Renewable green product", "Radioactive product", "Synthetic mineral only", "Metal ore only"], "correct": "Renewable green product", "explanation": "The slide explicitly describes waste as a source for renewable green product.", "topic": "Introduction to Waste to Energy"}, {"q": "The energy crisis is linked primarily to increasing demand caused by:", "options": ["Only rainfall", "Industrial development and population growth", "Only agriculture", "Declining biodiversity alone"], "correct": "Industrial development and population growth", "explanation": "The file connects increased global energy demand to industrial development and population growth.", "topic": "Introduction to Waste to Energy"}, {"q": "The file states that energy supply is:", "options": ["Far greater than demand", "Equal to demand", "Far less than actual demand", "Independent of demand"], "correct": "Far less than actual demand", "explanation": "This is the wording used on the energy-crisis slide.", "topic": "Introduction to Waste to Energy"}, {"q": "Which is NOT listed as a source of solid waste?", "options": ["Residential", "Agriculture", "Treatment plant", "Space research"], "correct": "Space research", "explanation": "The listed sources are residential, commercial, municipal, industrial, agriculture, hazardous and treatment plant.", "topic": "Introduction to Waste to Energy"}, {"q": "One purpose of studying solid waste is to:", "options": ["Eliminate all industrial activity", "Identify types and sources of wastes", "Increase fossil-fuel use", "Avoid composition analysis"], "correct": "Identify types and sources of wastes", "explanation": "Identifying waste types and sources is explicitly listed.", "topic": "Introduction to Waste to Energy"}, {"q": "Physical removal involves sorting waste into:", "options": ["Metals, glass and water only", "Reusable, decomposable and non-decomposable", "Hazardous and radioactive only", "Wet and dry gases"], "correct": "Reusable, decomposable and non-decomposable", "explanation": "That three-way sorting is given in the file.", "topic": "Introduction to Waste to Energy"}, {"q": "Dumping is defined as:", "options": ["Burning waste", "Transferring collected material from one site to another", "Composting waste", "Grinding waste"], "correct": "Transferring collected material from one site to another", "explanation": "This is the slide definition.", "topic": "Introduction to Waste to Energy"}, {"q": "Compaction is described as pressing collected material by a:", "options": ["Crane", "Bulldozer", "Centrifuge", "Conveyor"], "correct": "Bulldozer", "explanation": "The file explicitly says bulldozer.", "topic": "Introduction to Waste to Energy"}, {"q": "Bailing refers to:", "options": ["Boiling waste", "Rolling and piling compacted layers", "Filtering leachate", "Drying compost"], "correct": "Rolling and piling compacted layers", "explanation": "The file defines bailing as rolling and piling compacted layers.", "topic": "Introduction to Waste to Energy"}, {"q": "A sanitary landfill is a site where waste is:", "options": ["Burned in open air", "Isolated from the environment until safe", "Mixed with sewage", "Stored only for one day"], "correct": "Isolated from the environment until safe", "explanation": "This is the given definition.", "topic": "Introduction to Waste to Energy"}, {"q": "Which is an advantage of sanitary landfill according to the file?", "options": ["No land required", "Segregation is not required", "No odor under any condition", "No methane formation"], "correct": "Segregation is not required", "explanation": "Segregation not required is listed as an advantage.", "topic": "Introduction to Waste to Energy"}, {"q": "Which is a disadvantage of sanitary landfill?", "options": ["Land can be reclaimed", "Large area is required", "It is always free", "It produces no gases"], "correct": "Large area is required", "explanation": "Large land requirement is listed.", "topic": "Introduction to Waste to Energy"}, {"q": "The methane-related fire hazard is especially noted during:", "options": ["Dry weather only", "Wet weather", "Winter only", "Drought only"], "correct": "Wet weather", "explanation": "The file links fire hazard to methane formation in wet weather.", "topic": "Introduction to Waste to Energy"}, {"q": "Composting in the file occurs in an:", "options": ["Oxygen-rich medium", "Oxygen-free vacuum", "Acid-only medium", "Inert metal bed"], "correct": "Oxygen-rich medium", "explanation": "Biodegradable waste is allowed to degrade in an oxygen-rich medium.", "topic": "Introduction to Waste to Energy"}, {"q": "Composting produces manure that can improve:", "options": ["Soil fertility", "Metal conductivity", "Oil viscosity", "Catalyst poisoning"], "correct": "Soil fertility", "explanation": "The file explicitly says it improves soil fertility.", "topic": "Introduction to Waste to Energy"}, {"q": "Incineration is described as:", "options": ["Low-temperature drying", "Burning large amounts of waste at high temperature", "Manual sorting", "Anaerobic digestion"], "correct": "Burning large amounts of waste at high temperature", "explanation": "This is the file's definition.", "topic": "Introduction to Waste to Energy"}, {"q": "The file warns that incineration can emit:", "options": ["Only oxygen", "Dioxins, furans, cadmium and lead", "Only nitrogen", "Only water"], "correct": "Dioxins, furans, cadmium and lead", "explanation": "These pollutants are specifically named.", "topic": "Introduction to Waste to Energy"}, {"q": "Before burning, the file recommends removing:", "options": ["Batteries and plastics", "Sand and soil", "Glass only", "Water only"], "correct": "Batteries and plastics", "explanation": "The slide explicitly says to remove batteries and plastics.", "topic": "Introduction to Waste to Energy"}, {"q": "According to the oxygen-cost slide, one day of oxygen use is equivalent to:", "options": ["1 cylinder", "2 cylinders", "3 cylinders", "10 cylinders"], "correct": "3 cylinders", "explanation": "The slide states three cylinders per day.", "topic": "Introduction to Waste to Energy"}, {"q": "The assumed cost per oxygen cylinder is:", "options": ["Rs. 70", "Rs. 700", "Rs. 7,000", "Rs. 70,000"], "correct": "Rs. 700", "explanation": "The slide uses Rs.700.", "topic": "Introduction to Waste to Energy"}, {"q": "The daily oxygen cost stated is:", "options": ["Rs. 210", "Rs. 2,100", "Rs. 21,000", "Rs. 210,000"], "correct": "Rs. 2,100", "explanation": "3 × Rs.700 = Rs.2,100 as stated.", "topic": "Introduction to Waste to Energy"}, {"q": "The oxygen cost over a 65-year lifespan is stated as approximately:", "options": ["Rs. 5 million", "Rs. 50 million", "Rs. 500 million", "Rs. 500,000"], "correct": "Rs. 50 million", "explanation": "The slide states Rs.50 million.", "topic": "Introduction to Waste to Energy"}, {"q": "Oxygen has atomic number:", "options": ["6", "7", "8", "16"], "correct": "8", "explanation": "The slide states O and atomic number 8.", "topic": "Introduction to Waste to Energy"}, {"q": "Which is NOT listed as a sustainable solution?", "options": ["Recycling", "Alternative fuels", "Technology to reduce pollution", "Increasing dependence on fossil fuels"], "correct": "Increasing dependence on fossil fuels", "explanation": "The file lists technology, biodiversity protection, recycling and alternative fuels.", "topic": "Introduction to Waste to Energy"}, {"q": "The file describes fossil fuels as a:", "options": ["Renewable unlimited resource", "One-time bonanza", "Biological catalyst", "Waste product"], "correct": "One-time bonanza", "explanation": "That exact phrase is used.", "topic": "Introduction to Waste to Energy"}, {"q": "The supplies of fossil fuels are expected in the file to:", "options": ["Certainly decline", "Increase forever", "Remain fixed", "Become renewable"], "correct": "Certainly decline", "explanation": "The slide says supplies will certainly decline.", "topic": "Introduction to Waste to Energy"}, {"q": "A catalyst primarily changes the:", "options": ["Equilibrium constant", "Rate of reaction", "Atomic number", "Mass of products"], "correct": "Rate of reaction", "explanation": "The catalyst alters reaction rate while remaining chemically unchanged at the end.", "topic": "Catalysis"}, {"q": "Catalysis is the:", "options": ["Name of the catalyst", "Process involving catalytic action", "Measurement of heat", "Study of waste only"], "correct": "Process involving catalytic action", "explanation": "The file defines the process as catalysis.", "topic": "Catalysis"}, {"q": "A catalyst lowers the activation barrier by:", "options": ["Increasing product mass", "Introducing a new reaction pathway", "Changing atomic nuclei", "Removing all reactants"], "correct": "Introducing a new reaction pathway", "explanation": "This is the basis shown in the file.", "topic": "Catalysis"}, {"q": "Ni and Pt are listed as catalysts for:", "options": ["Hydrogenation reactions", "Haber process only", "Dehydration only", "Catalytic converters only"], "correct": "Hydrogenation reactions", "explanation": "The examples list Ni/Pt for hydrogenation.", "topic": "Catalysis"}, {"q": "Fe is listed for the:", "options": ["Contact Process", "Haber Process", "Esterification", "Hydrolysis of urea"], "correct": "Haber Process", "explanation": "The file lists Fe for the Haber Process.", "topic": "Catalysis"}, {"q": "Rh and Pd are listed for:", "options": ["Catalytic converters", "Haber process", "Composting", "Gasification"], "correct": "Catalytic converters", "explanation": "That pairing is in the catalyst examples.", "topic": "Catalysis"}, {"q": "Al2O3 is listed for:", "options": ["Dehydration reactions", "Hydrogenation", "Sulfur analysis", "Biogas production"], "correct": "Dehydration reactions", "explanation": "The slide lists Al2O3 for dehydration.", "topic": "Catalysis"}, {"q": "V2O5 is associated with the:", "options": ["Contact Process", "Haber Process", "Oxygen bomb", "Anaerobic digester"], "correct": "Contact Process", "explanation": "The file gives V2O5 for the Contact Process.", "topic": "Catalysis"}, {"q": "Finely divided catalyst is used because it:", "options": ["Decreases surface area", "Increases surface area and collision sites", "Changes equilibrium", "Eliminates reactants"], "correct": "Increases surface area and collision sites", "explanation": "The file gives both reasons.", "topic": "Catalysis"}, {"q": "A support medium mainly:", "options": ["Maximizes surface area and reduces costs", "Destroys the catalyst", "Stops all reactions", "Increases equilibrium constant"], "correct": "Maximizes surface area and reduces costs", "explanation": "That is the stated purpose.", "topic": "Catalysis"}, {"q": "How many main catalytic process types are listed?", "options": ["One", "Two", "Three", "Four"], "correct": "Two", "explanation": "Homogeneous and heterogeneous; enzyme catalysis is additionally discussed.", "topic": "Catalysis"}, {"q": "In homogeneous catalysis, catalyst and reactants are in:", "options": ["Different phases", "The same phase", "Different reactors only", "Different temperatures only"], "correct": "The same phase", "explanation": "Same phase is the defining point.", "topic": "Catalysis"}, {"q": "Homogeneous catalysts are described as:", "options": ["Evenly distributed throughout", "Always solid", "Always gaseous", "Always immobilized"], "correct": "Evenly distributed throughout", "explanation": "The slide states even distribution.", "topic": "Catalysis"}, {"q": "Homogeneous catalysis often involves:", "options": ["Only one step", "More than one reaction step", "No intermediate", "No transition metals"], "correct": "More than one reaction step", "explanation": "More than one step is stated.", "topic": "Catalysis"}, {"q": "Transition-metal ions participate in homogeneous catalysis because they can:", "options": ["Change oxidation state", "Change atomic number", "Become radioactive", "Avoid all intermediates"], "correct": "Change oxidation state", "explanation": "The file highlights oxidation-state changes.", "topic": "Catalysis"}, {"q": "Concentrated H2SO4 catalyzes:", "options": ["Esterification of acids and alcohols", "Gasification", "Composting", "Ash fusion"], "correct": "Esterification of acids and alcohols", "explanation": "The esterification example uses concentrated sulfuric acid.", "topic": "Catalysis"}, {"q": "A catalyst changes the position of equilibrium:", "options": ["Always", "Never, according to the file", "Only in solids", "Only in enzymes"], "correct": "Never, according to the file", "explanation": "The slide explicitly says catalysts do not affect equilibrium position.", "topic": "Catalysis"}, {"q": "A catalyst affects:", "options": ["The rate at which equilibrium is reached", "The equilibrium constant", "The atomic mass", "The final thermodynamic composition"], "correct": "The rate at which equilibrium is reached", "explanation": "It changes the rate of reaching equilibrium.", "topic": "Catalysis"}, {"q": "The catalyst in the Fe/V example is:", "options": ["Fe3+", "Cu2+", "V4+", "Pt"], "correct": "Cu2+", "explanation": "The file states the reaction is catalysed by Cu2+.", "topic": "Catalysis"}, {"q": "Heterogeneous catalysis means catalyst and reactants are:", "options": ["In the same phase", "In different physical phases", "Always both gases", "Always both liquids"], "correct": "In different physical phases", "explanation": "Different physical phases define it.", "topic": "Catalysis"}, {"q": "Heterogeneous catalysis is also called:", "options": ["Contact catalysis", "Auto catalysis only", "Biocatalysis only", "Thermal catalysis"], "correct": "Contact catalysis", "explanation": "The file gives this alternate name.", "topic": "Catalysis"}, {"q": "The first step shown for heterogeneous catalysis is:", "options": ["Desorption", "Adsorption", "Combustion", "Neutralization"], "correct": "Adsorption", "explanation": "Adsorption is first.", "topic": "Catalysis"}, {"q": "During adsorption, species land on:", "options": ["An active site", "A landfill", "A bomb calorimeter", "A desiccator"], "correct": "An active site", "explanation": "The surface active site is central to the mechanism.", "topic": "Catalysis"}, {"q": "During desorption, products are:", "options": ["Released from active sites", "Converted to catalysts", "Destroyed", "Absorbed permanently"], "correct": "Released from active sites", "explanation": "Desorption releases products.", "topic": "Catalysis"}, {"q": "Which is the gas-phase heterogeneous example?", "options": ["2SO2 + O2 → 2SO3 with Pt", "KClO3 → KCl + O2 with MnO2", "H2O2 decomposition with Pt", "Esterification with H2SO4"], "correct": "2SO2 + O2 → 2SO3 with Pt", "explanation": "That is the gas-phase example shown.", "topic": "Catalysis"}, {"q": "Which catalyst is used in the solid-phase KClO3 example?", "options": ["Pt", "MnO2", "Fe", "V2O5"], "correct": "MnO2", "explanation": "MnO2 is shown.", "topic": "Catalysis"}, {"q": "Catalytic poisoning occurs when a poison:", "options": ["Increases catalyst activity", "Destroys catalyst activity", "Raises equilibrium constant", "Forms biogas"], "correct": "Destroys catalyst activity", "explanation": "That is the definition.", "topic": "Catalysis"}, {"q": "The Pt catalyst in SO2 oxidation is poisoned by:", "options": ["As2O3", "H2O", "CO2", "NaCl"], "correct": "As2O3", "explanation": "The file explicitly gives As2O3.", "topic": "Catalysis"}, {"q": "A poison may be adsorbed on the catalyst surface:", "options": ["In preference to reactants", "Only after products form", "Only in solution", "Never"], "correct": "In preference to reactants", "explanation": "This is the explanation of poisoning.", "topic": "Catalysis"}, {"q": "Autocatalysis occurs when:", "options": ["A product acts as a catalyst", "A catalyst is destroyed", "All reactants are solids", "An enzyme is poisoned"], "correct": "A product acts as a catalyst", "explanation": "That is the definition.", "topic": "Catalysis"}, {"q": "In the ester-hydrolysis autocatalysis example, the catalyst is:", "options": ["CH3COOH", "C2H5OH", "H2O", "CO2"], "correct": "CH3COOH", "explanation": "The slide states acetic acid acts as catalyst.", "topic": "Catalysis"}, {"q": "One importance of catalysis is:", "options": ["Higher production cost", "Better selectivity and less waste", "More waste", "No industrial use"], "correct": "Better selectivity and less waste", "explanation": "The file lists better selectivity and less waste.", "topic": "Catalysis"}, {"q": "Enzymes are described as:", "options": ["Biologically active catalysts", "Always inorganic salts", "Landfill materials", "Thermal conversion devices"], "correct": "Biologically active catalysts", "explanation": "The enzyme slide says they are highly effective biologically active catalysts.", "topic": "Catalysis"}, {"q": "The enzyme specificity model shown is the:", "options": ["Lock-and-key mechanism", "Bomb mechanism", "Landfill model", "Dulong model"], "correct": "Lock-and-key mechanism", "explanation": "The slide explicitly names lock-and-key.", "topic": "Catalysis"}, {"q": "Enzyme activity increases with temperature until:", "options": ["Protein denaturation", "Freezing", "All substrates disappear", "Ash fusion"], "correct": "Protein denaturation", "explanation": "That is the temperature effect stated.", "topic": "Catalysis"}, {"q": "Enzyme activity reaches a substrate-concentration maximum when:", "options": ["All sites are blocked", "No sites exist", "The enzyme is burned", "pH is zero"], "correct": "All sites are blocked", "explanation": "The file states maximum when all sites are blocked.", "topic": "Catalysis"}, {"q": "Which enzyme catalyzes inversion of cane sugar in the file?", "options": ["Invertase", "Urease", "Zymase", "Amylase"], "correct": "Invertase", "explanation": "Invertase is named.", "topic": "Catalysis"}, {"q": "Which enzyme is linked to conversion to ethanol?", "options": ["Urease", "Zymase", "Invertase", "Catalase"], "correct": "Zymase", "explanation": "The file gives zymase.", "topic": "Catalysis"}, {"q": "Which enzyme is linked to urea hydrolysis?", "options": ["Invertase", "Zymase", "Urease", "Lipase"], "correct": "Urease", "explanation": "The file gives urease.", "topic": "Catalysis"}, {"q": "Which is a combustion/thermal conversion type listed in the file?", "options": ["Gasification", "Titration", "Kjeldahl analysis", "Leachate filtration only"], "correct": "Gasification", "explanation": "Gasification is one of the listed conversion types.", "topic": "Conversion Devices"}, {"q": "Incineration is described as energy recovery through:", "options": ["Complete oxidation", "No oxidation", "Hydrolysis", "Reduction only"], "correct": "Complete oxidation", "explanation": "That is the definition in the conversion-device file.", "topic": "Conversion Devices"}, {"q": "Mass burn is a type of:", "options": ["Incineration", "Pyrolysis", "Catalysis", "Composting"], "correct": "Incineration", "explanation": "Mass burn and RDF are listed under incineration.", "topic": "Conversion Devices"}, {"q": "RDF stands for the file's:", "options": ["Refuse Derived Fuel", "Rapid Digestion Fraction", "Reactive Dry Fuel", "Recovered Dust Fraction"], "correct": "Refuse Derived Fuel", "explanation": "The slide uses Refuse Derived Fuel.", "topic": "Conversion Devices"}, {"q": "Gasification is a process of:", "options": ["Partial oxidation", "Complete oxidation only", "No oxidation and no heat", "Only biological digestion"], "correct": "Partial oxidation", "explanation": "Partial oxidation is stated.", "topic": "Conversion Devices"}, {"q": "Which can be used as the gasifying agent/feed medium according to the file?", "options": ["Pure oxygen", "Only nitrogen", "Only carbon dioxide", "Only methane"], "correct": "Pure oxygen", "explanation": "The file lists air, pure oxygen, oxygen-enriched air, hydrogen and steam.", "topic": "Conversion Devices"}, {"q": "Which is a listed gasification product?", "options": ["Synthetic diesel", "Only ash", "Only compost", "Only sulfur"], "correct": "Synthetic diesel", "explanation": "Synthetic diesel is explicitly listed.", "topic": "Conversion Devices"}, {"q": "The gasification temperature is given as:", "options": ["Below 100°F", ">1300°F", "200°C exactly", "750–1500°F"], "correct": ">1300°F", "explanation": "The file states >1300°F.", "topic": "Conversion Devices"}, {"q": "Gasification is described as more flexible than:", "options": ["Incineration", "All catalysts", "MSW composition", "Ash analysis"], "correct": "Incineration", "explanation": "The file says more flexible than incineration.", "topic": "Conversion Devices"}, {"q": "Gasification is more technologically complex than:", "options": ["Incineration or pyrolysis", "Only digestion", "Only composting", "Only landfill"], "correct": "Incineration or pyrolysis", "explanation": "That comparison is explicitly given.", "topic": "Conversion Devices"}, {"q": "Pyrolysis is the thermal degradation of:", "options": ["Carbonaceous materials", "Metals only", "Water only", "Oxygen only"], "correct": "Carbonaceous materials", "explanation": "That is the definition.", "topic": "Conversion Devices"}, {"q": "Pyrolysis temperature in the file is:", "options": ["750–1500°F", ">1400°C", "Exactly 950°C", "50–100°C"], "correct": "750–1500°F", "explanation": "The file gives 750–1500°F.", "topic": "Conversion Devices"}, {"q": "Pyrolysis occurs with:", "options": ["Absence or limited oxygen", "Excess oxygen only", "Pure nitrogen only", "No heat"], "correct": "Absence or limited oxygen", "explanation": "Absence/limited oxygen is stated.", "topic": "Conversion Devices"}, {"q": "A solid product of pyrolysis is:", "options": ["Char", "Cement", "Slag only", "Ammonium salt"], "correct": "Char", "explanation": "Pyrolysis produces solid char.", "topic": "Conversion Devices"}, {"q": "Pyrolysis product distribution depends on:", "options": ["Temperature", "Atomic number", "Landfill size only", "Oxygen atomic mass"], "correct": "Temperature", "explanation": "The file says distribution depends on temperature.", "topic": "Conversion Devices"}, {"q": "After suitable post-treatment, pyrolysis oil can be used for:", "options": ["Liquid fuels and chemicals", "Only drinking water", "Only metal casting", "Only oxygen production"], "correct": "Liquid fuels and chemicals", "explanation": "Liquid fuels, chemicals, adhesives and other products are listed.", "topic": "Conversion Devices"}, {"q": "Plasma arc uses an:", "options": ["Electrical arc", "Oxygen bomb", "Acid titration", "Anaerobic pond"], "correct": "Electrical arc", "explanation": "It is a heating technique using an electrical arc.", "topic": "Conversion Devices"}, {"q": "Plasma arc can be used for:", "options": ["Combustion, pyrolysis, gasification and metals processing", "Only landfill", "Only composting", "Only titration"], "correct": "Combustion, pyrolysis, gasification and metals processing", "explanation": "All four are listed.", "topic": "Conversion Devices"}, {"q": "Plasma direct melting reactor was developed by:", "options": ["Westinghouse Plasma Corp.", "Kjeldahl", "SPCB", "CBRI"], "correct": "Westinghouse Plasma Corp.", "explanation": "The file names Westinghouse Plasma Corp.", "topic": "Conversion Devices"}, {"q": "Plasma arc was further developed for:", "options": ["Hazardous feedstocks", "Only food waste", "Only paper", "Only clean water"], "correct": "Hazardous feedstocks", "explanation": "Examples include contaminated soils and medical waste.", "topic": "Conversion Devices"}, {"q": "Plasma temperature is stated as:", "options": [">1400°C", "750°F", "105°C", "200°C"], "correct": ">1400°C", "explanation": "The file states greater than 1400°C.", "topic": "Conversion Devices"}, {"q": "Plasma power consumption is:", "options": ["200–400 kWh/ton", "2–4 kWh/ton", "2000–4000 kWh/kg", "20–40 Wh/ton"], "correct": "200–400 kWh/ton", "explanation": "That range is given.", "topic": "Conversion Devices"}, {"q": "Commercial-scale MSW plasma facilities are noted in:", "options": ["Japan", "India only", "Brazil", "Canada"], "correct": "Japan", "explanation": "Japan is explicitly mentioned.", "topic": "Conversion Devices"}, {"q": "Incineration can reduce waste volume by approximately:", "options": ["90%", "10%", "50%", "1%"], "correct": "90%", "explanation": "The file states approximately 90% volume reduction.", "topic": "Conversion Devices"}, {"q": "Incineration can reduce waste weight by approximately:", "options": ["75%", "5%", "25%", "100%"], "correct": "75%", "explanation": "The file states about 75% weight reduction.", "topic": "Conversion Devices"}, {"q": "An advantage of incineration is:", "options": ["Immediate waste reduction", "No capital cost", "No operators needed", "No ash"], "correct": "Immediate waste reduction", "explanation": "Immediate reduction is listed.", "topic": "Conversion Devices"}, {"q": "Incineration ash is usually described as:", "options": ["Non-putrescible, sterile and inert", "Highly biodegradable", "Liquid", "Radioactive by definition"], "correct": "Non-putrescible, sterile and inert", "explanation": "That description is in the file.", "topic": "Conversion Devices"}, {"q": "Incineration cost can be offset by:", "options": ["Heat recovery/sale of energy", "Increasing landfill area", "Adding moisture", "Removing boilers"], "correct": "Heat recovery/sale of energy", "explanation": "Heat recovery/energy sales can offset cost.", "topic": "Conversion Devices"}, {"q": "A disadvantage of incineration is:", "options": ["High capital cost", "Small disposal area", "Immediate reduction", "Energy recovery"], "correct": "High capital cost", "explanation": "High capital cost is listed.", "topic": "Conversion Devices"}, {"q": "Skilled operators are especially required for:", "options": ["Boiler operations", "Sorting paper only", "Tree planting", "Compost packaging"], "correct": "Boiler operations", "explanation": "The file specifically notes boiler operations.", "topic": "Conversion Devices"}, {"q": "Some incineration feed materials may require:", "options": ["Supplemental fuel", "More water only", "No oxygen", "More ash"], "correct": "Supplemental fuel", "explanation": "Supplemental fuel may be required.", "topic": "Conversion Devices"}, {"q": "Which is an ash reuse option?", "options": ["Road construction", "Food production", "Drinking water", "Catalyst poisoning"], "correct": "Road construction", "explanation": "Road construction is listed.", "topic": "Conversion Devices"}, {"q": "Anaerobic means:", "options": ["Without oxygen", "With oxygen", "With carbon dioxide only", "With nitrogen only"], "correct": "Without oxygen", "explanation": "Definition given in AD terminology.", "topic": "Conversion Devices"}, {"q": "Biogas typically contains about:", "options": ["66% methane", "6.6% methane", "90% oxygen", "1% methane"], "correct": "66% methane", "explanation": "The file states typically 66% methane.", "topic": "Conversion Devices"}, {"q": "Digestate is the:", "options": ["Effluent/liquid product of anaerobic digestion", "Catalyst poison", "Ash clinker", "Gasifying agent"], "correct": "Effluent/liquid product of anaerobic digestion", "explanation": "That is the definition.", "topic": "Conversion Devices"}, {"q": "A biogas digester is a:", "options": ["Covered vessel/reactor", "Landfill liner", "Catalytic converter", "Bomb calorimeter"], "correct": "Covered vessel/reactor", "explanation": "It is a covered vessel/reactor where AD occurs.", "topic": "Conversion Devices"}, {"q": "MSW includes residential, commercial and institutional wastes plus:", "options": ["Construction/demolition and municipal-service wastes", "Only industrial waste", "Only hospital waste", "Only hazardous waste"], "correct": "Construction/demolition and municipal-service wastes", "explanation": "That is the file definition.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Industries and hospitals are:", "options": ["Included in the stated MSW definition", "Excluded from the stated MSW definition", "The only MSW sources", "The largest MSW fraction"], "correct": "Excluded from the stated MSW definition", "explanation": "The slide explicitly says except industries and hospitals.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Which city has the highest listed generation among the Indian cities?", "options": ["Delhi", "Jaipur", "Hyderabad", "Ahmadabad"], "correct": "Delhi", "explanation": "Delhi is listed at 5700 tons/day.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Delhi generation in the table is:", "options": ["5700 tons/day", "3124 tons/day", "2000 tons/day", "5355 tons/day"], "correct": "5700 tons/day", "explanation": "The table gives 5700.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Chennai generation is:", "options": ["3124 tons/day", "1566 tons/day", "1683 tons/day", "580 tons/day"], "correct": "3124 tons/day", "explanation": "The table gives 3124.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "India's country-level MSW generation in the table is:", "options": ["110231 tons/day", "236000 tons/day", "49000 tons/day", "139729 tons/day"], "correct": "110231 tons/day", "explanation": "India is listed at 110231.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "USA generation in the table is:", "options": ["236000 tons/day", "110231 tons/day", "139729 tons/day", "19000 tons/day"], "correct": "236000 tons/day", "explanation": "The table gives 236000.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Japan generation in the table is:", "options": ["139729 tons/day", "6849 tons/day", "49000 tons/day", "42095 tons/day"], "correct": "139729 tons/day", "explanation": "Japan is listed at 139729.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "The largest composition range listed is for:", "options": ["Silt/ash/inert", "Paper", "Glass", "Metals"], "correct": "Silt/ash/inert", "explanation": "Silt/ash/inert is 30–40%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Food fraction is:", "options": ["20–30%", "3–5%", "0.2–0.5%", "30–40%"], "correct": "20–30%", "explanation": "Food is 20–30%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Plastic fraction is:", "options": ["4–6%", "20–30%", "1–2%", "30–40%"], "correct": "4–6%", "explanation": "Plastic is 4–6%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Yard waste fraction is:", "options": ["20–30%", "0.2–0.5%", "3–4%", "4–6%"], "correct": "20–30%", "explanation": "Yard waste is 20–30%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Physical properties include:", "options": ["Specific weight and moisture content", "Only carbon percentage", "Only sulfur", "Only ash fusing point"], "correct": "Specific weight and moisture content", "explanation": "These are physical properties.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Chemical properties include:", "options": ["Proximate and ultimate analysis", "Only particle size", "Only permeability", "Only specific weight"], "correct": "Proximate and ultimate analysis", "explanation": "These are chemical properties.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Specific weight is weight per unit:", "options": ["Volume", "Area", "Time", "Temperature"], "correct": "Volume", "explanation": "Definition.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Specific weight is useful for estimating disposal-site:", "options": ["Capacity", "pH", "Carbon number", "Methane percentage"], "correct": "Capacity", "explanation": "The file says required capacity of disposal sites.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "The cubical container used in the specific-weight procedure is:", "options": ["60 cm × 60 cm × 60 cm", "1 m × 1 m × 1 m", "10 cm × 10 cm × 10 cm", "2 m × 2 m × 2 m"], "correct": "60 cm × 60 cm × 60 cm", "explanation": "The file specifies 60 cm sides.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "In the specific-weight procedure, fine powder waste is:", "options": ["Avoided", "Required exclusively", "Burned first", "Dissolved"], "correct": "Avoided", "explanation": "The file says avoid fine powder waste.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Moisture content is especially important when waste is:", "options": ["Processed into fuel or fired directly", "Stored as metal only", "Used as catalyst", "Used for glass only"], "correct": "Processed into fuel or fired directly", "explanation": "This is stated.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Above what moisture level does the file note spontaneous combustion risk for high-organic waste if undisturbed?", "options": ["50%", "5%", "10%", "90%"], "correct": "50%", "explanation": "The file says above 50%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Moisture-content drying temperature is:", "options": ["105°C", "950°C", "600°C", "1400°C"], "correct": "105°C", "explanation": "The file specifies 105°C.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Particle-size distribution is important for:", "options": ["Material recovery, composting, incineration and landfill", "Only drinking water", "Only catalysis", "Only nitrogen analysis"], "correct": "Material recovery, composting, incineration and landfill", "explanation": "All four are listed.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Compacted waste generally has:", "options": ["Lower permeability", "Higher permeability always", "Zero permeability", "No hydraulic behavior"], "correct": "Lower permeability", "explanation": "The file states compacted wastes have lower permeability.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Hydraulic conductivity governs movement of:", "options": ["Liquids and gases", "Only solids", "Only metals", "Only oxygen atoms"], "correct": "Liquids and gases", "explanation": "That is the stated role.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Proximate analysis includes:", "options": ["Volatile matter, fixed carbon and ash", "C, H, O, N, S only", "Only moisture", "Only methane"], "correct": "Volatile matter, fixed carbon and ash", "explanation": "These are the three proximate components.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Fixed carbon is:", "options": ["Combustible residue after volatile matter is removed", "Water in waste", "Ash before combustion", "CO2 gas"], "correct": "Combustible residue after volatile matter is removed", "explanation": "Definition in file.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Ash content is determined as:", "options": ["Residue after combustion in an open crucible", "Loss in a closed crucible only", "Gas volume", "Moisture content"], "correct": "Residue after combustion in an open crucible", "explanation": "The file defines ash this way.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Ultimate analysis includes:", "options": ["C, H, O, N and S", "Only C and H", "Only N and S", "Only ash"], "correct": "C, H, O, N and S", "explanation": "Those five elements are listed.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "C/N ratio is important for:", "options": ["Composting", "Incinerator stack height", "Landfill fencing", "Plasma power"], "correct": "Composting", "explanation": "It controls biological conversion activity.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "The example MSW carbon percentage is:", "options": ["50.0%", "6.5%", "32.0%", "2.5%"], "correct": "50.0%", "explanation": "The example table gives 50.0%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "The example MSW hydrogen percentage is:", "options": ["6.5%", "50.0%", "0.3%", "5.0%"], "correct": "6.5%", "explanation": "The example table gives 6.5%.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Carbon/hydrogen analysis converts carbon to:", "options": ["CO2", "CH4", "NH3", "SO2"], "correct": "CO2", "explanation": "The procedure burns carbon to CO2.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Hydrogen is converted to:", "options": ["Water", "Sulfur dioxide", "Carbon monoxide", "Ash"], "correct": "Water", "explanation": "The procedure converts H to water.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "In the MSW slide method, oxygen flow is:", "options": ["50–100 ml/min", "250 cc/min", "350–400 cc/min", "10 L/min"], "correct": "50–100 ml/min", "explanation": "The MSW slide gives 50–100 ml/min.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Nitrogen analysis uses:", "options": ["Kjeldahl–Gunning or acid titration", "Eschka only", "Bomb calorimeter only", "Dulong formula only"], "correct": "Kjeldahl–Gunning or acid titration", "explanation": "Both methods are listed.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Sulfur methods include:", "options": ["Eschka and bomb washing", "Kjeldahl and Dulong", "Only titration", "Only calorimetry"], "correct": "Eschka and bomb washing", "explanation": "Those are the two listed.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Energy content can be measured using an:", "options": ["Oxygen bomb calorimeter", "Open landfill", "Catalytic converter", "Desiccator only"], "correct": "Oxygen bomb calorimeter", "explanation": "The file states oxygen bomb calorimeter.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "The modified Dulong formula is expressed in:", "options": ["Btu/lb", "kg/m3", "tons/day", "kWh/ton only"], "correct": "Btu/lb", "explanation": "The formula is given in Btu/lb.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Typical ash fusing temperature is:", "options": ["1100–1200°C", "100–200°C", "500–600°C", "2000–2500°C"], "correct": "1100–1200°C", "explanation": "The file gives 1100–1200°C.", "topic": "Municipal Solid Waste (MSW)"}, {"q": "Industrial solid waste management is primarily the responsibility of:", "options": ["Generating industries, with regulatory authorization", "Only local bodies", "Only households", "Only hospitals"], "correct": "Generating industries, with regulatory authorization", "explanation": "The source says industries generating solid waste have to manage it and seek authorization.", "topic": "Industrial Solid Waste Management"}, {"q": "Industrial waste problems vary with industry nature, location and:", "options": ["Mode of disposal", "Atomic number", "Tree density", "Rain color"], "correct": "Mode of disposal", "explanation": "These are listed factors.", "topic": "Industrial Solid Waste Management"}, {"q": "Industrial waste collection, treatment and disposal should be monitored by:", "options": ["SPCB/PCC", "Only transporters", "Only households", "Only banks"], "correct": "SPCB/PCC", "explanation": "The source identifies SPCB or PCC in UTs.", "topic": "Industrial Solid Waste Management"}, {"q": "A major generator of coal ash is:", "options": ["Thermal power plants", "Sugar mills", "Hospitals", "Cement blocks"], "correct": "Thermal power plants", "explanation": "Thermal power plants generate coal ash.", "topic": "Industrial Solid Waste Management"}, {"q": "Blast furnace slag is generated by:", "options": ["Integrated iron and steel mills", "Pulp mills", "Hospitals", "Municipal offices"], "correct": "Integrated iron and steel mills", "explanation": "The source states this.", "topic": "Industrial Solid Waste Management"}, {"q": "Red mud and tailings are associated with:", "options": ["Non-ferrous industries", "Textile only", "Food processing only", "Landfills only"], "correct": "Non-ferrous industries", "explanation": "Aluminum, zinc and copper industries are cited.", "topic": "Industrial Solid Waste Management"}, {"q": "Press mud is generated by:", "options": ["Sugar industries", "Steel mills", "Coal mines", "Cement plants"], "correct": "Sugar industries", "explanation": "The source lists sugar industries.", "topic": "Industrial Solid Waste Management"}, {"q": "Gypsum is associated with:", "options": ["Fertilizer/allied industries", "Only thermal plants", "Only sugar", "Only mica mining"], "correct": "Fertilizer/allied industries", "explanation": "The major-generator list says fertilizer and allied industries produce gypsum.", "topic": "Industrial Solid Waste Management"}, {"q": "Which waste is listed at 70.0 million tonnes/year?", "options": ["Fly ash", "Copper slag", "Brine mud", "Mica scraper waste"], "correct": "Fly ash", "explanation": "The table gives fly ash 70.0.", "topic": "Industrial Solid Waste Management"}, {"q": "Limestone wastes are listed at:", "options": ["50.0 Mt/year", "3.0 Mt/year", "0.0164 Mt/year", "0.005 Mt/year"], "correct": "50.0 Mt/year", "explanation": "The table gives 50.0.", "topic": "Industrial Solid Waste Management"}, {"q": "Iron tailing is listed at:", "options": ["11.25 Mt/year", "35.0 Mt/year", "4.5 Mt/year", "1.6 Mt/year"], "correct": "11.25 Mt/year", "explanation": "The table gives 11.25.", "topic": "Industrial Solid Waste Management"}, {"q": "A 1000-MW station may need about how much land for fly ash over 30 years under the stated assumptions?", "options": ["500 hectares", "50 hectares", "5 hectares", "5000 hectares"], "correct": "500 hectares", "explanation": "The source gives about 500 hectares.", "topic": "Industrial Solid Waste Management"}, {"q": "Fly ash can be used to make:", "options": ["Bricks and cement", "Only glass", "Only fertilizer", "Only diesel"], "correct": "Bricks and cement", "explanation": "Building-material uses are described.", "topic": "Industrial Solid Waste Management"}, {"q": "Blast furnace slag can be converted into:", "options": ["Granulated slag for cement", "Biogas", "Biodiesel", "Urea"], "correct": "Granulated slag for cement", "explanation": "The source identifies granulated slag as useful cement raw material.", "topic": "Industrial Solid Waste Management"}, {"q": "Phosphogypsum is generated from plants such as:", "options": ["Phosphoric acid and ammonium phosphate plants", "Only thermal power plants", "Only sugar mills", "Only mica mines"], "correct": "Phosphoric acid and ammonium phosphate plants", "explanation": "These are explicitly listed.", "topic": "Industrial Solid Waste Management"}, {"q": "A listed use of phosphogypsum is:", "options": ["Gypsum board", "Catalytic converter", "Diesel fuel", "Biogas digester"], "correct": "Gypsum board", "explanation": "Gypsum board is listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Red mud is generated in extraction industries such as:", "options": ["Aluminum and copper", "Textile and food", "Paper and sugar only", "Cement and coal only"], "correct": "Aluminum and copper", "explanation": "The source says aluminum and copper.", "topic": "Industrial Solid Waste Management"}, {"q": "Red mud can be used for:", "options": ["Corrugated sheets", "Oxygen production", "Methane measurement", "Kjeldahl digestion"], "correct": "Corrugated sheets", "explanation": "Corrugated sheets are cited.", "topic": "Industrial Solid Waste Management"}, {"q": "Lime mud is also called:", "options": ["Lime sludge", "Red mud", "Fly ash", "Press mud"], "correct": "Lime sludge", "explanation": "The source states lime sludge is also known as lime mud.", "topic": "Industrial Solid Waste Management"}, {"q": "Lime mud is generated in:", "options": ["Pulp and paper mills", "Only steel mills", "Only coal mines", "Only hospitals"], "correct": "Pulp and paper mills", "explanation": "That is explicitly stated.", "topic": "Industrial Solid Waste Management"}, {"q": "A reason calcium oxide recovery from lime mud is difficult is:", "options": ["High silica content", "High methane content", "Low oxygen", "High glass content"], "correct": "High silica content", "explanation": "High silica is given as the reason.", "topic": "Industrial Solid Waste Management"}, {"q": "Industrial waste sludge/residues can cause:", "options": ["Ground and surface-water pollution", "Only noise pollution", "Only light pollution", "No pollution"], "correct": "Ground and surface-water pollution", "explanation": "The source states this.", "topic": "Industrial Solid Waste Management"}, {"q": "The two-tier waste-management approach consists of prevention and:", "options": ["Control of environmental pollution", "Catalysis", "Combustion only", "Reclamation only"], "correct": "Control of environmental pollution", "explanation": "Those are the two tiers.", "topic": "Industrial Solid Waste Management"}, {"q": "Prevention aims at:", "options": ["Waste minimisation at source", "Landfill expansion", "More hazardous inputs", "More waste transport"], "correct": "Waste minimisation at source", "explanation": "That is the stated goal.", "topic": "Industrial Solid Waste Management"}, {"q": "How many major waste-minimisation categories are listed?", "options": ["Four", "Two", "Six", "Eight"], "correct": "Four", "explanation": "The source groups them into four.", "topic": "Industrial Solid Waste Management"}, {"q": "Inventory management includes:", "options": ["Tracing all raw materials", "Increasing leaks", "Removing training", "Avoiding storage improvements"], "correct": "Tracing all raw materials", "explanation": "Inventorisation/tracing is listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Equipment modification can include:", "options": ["Improving recovery/recycling", "Increasing waste generation", "Removing maintenance", "Increasing leaks"], "correct": "Improving recovery/recycling", "explanation": "Improved recovery/recycling is listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Production-process changes include:", "options": ["Separating hazardous from non-hazardous wastes", "Mixing all wastes", "Avoiding reaction optimization", "Increasing spills"], "correct": "Separating hazardous from non-hazardous wastes", "explanation": "Separation is explicitly listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Recycling/reuse includes:", "options": ["Closed-loop systems", "Open dumping", "Uncontrolled burning", "No material exchange"], "correct": "Closed-loop systems", "explanation": "Closed-loop systems are listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Waste exchange is a part of:", "options": ["Recycling and reuse", "Landfill closure", "Ash fusing", "Catalysis"], "correct": "Recycling and reuse", "explanation": "It is listed under recycling/reuse.", "topic": "Industrial Solid Waste Management"}, {"q": "Coal beneficiation at the mine head can reduce:", "options": ["Fly ash carried with coal", "Hydrogen content", "Methane production only", "Ash fusing temperature"], "correct": "Fly ash carried with coal", "explanation": "The source uses this as a source-control example.", "topic": "Industrial Solid Waste Management"}, {"q": "Textile industry payback period in the table is:", "options": ["1.05 years", "2.30 years", "2.47 years", "5.5 years"], "correct": "1.05 years", "explanation": "Textile is 1.05 years.", "topic": "Industrial Solid Waste Management"}, {"q": "Viscose rayon payback period is:", "options": ["5.5 years", "1.05 years", "1.50 years", "2.30 years"], "correct": "5.5 years", "explanation": "The table gives 5.5.", "topic": "Industrial Solid Waste Management"}, {"q": "Cement industry payback period is:", "options": ["1.50 years", "5.5 years", "2.30 years", "1.05 years"], "correct": "1.50 years", "explanation": "The table gives 1.50.", "topic": "Industrial Solid Waste Management"}, {"q": "Fly ash can be used as:", "options": ["Water reducer in concrete", "Only a poison", "Only a fuel", "Only a solvent"], "correct": "Water reducer in concrete", "explanation": "This is one of the listed applications.", "topic": "Industrial Solid Waste Management"}, {"q": "Blast furnace slag can be used as:", "options": ["Aggregate in concrete", "Only fertilizer", "Only activated carbon", "Only methane"], "correct": "Aggregate in concrete", "explanation": "Concrete aggregate is listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Chromium sludge can be used in:", "options": ["Cement manufacture", "Oxygen bomb", "Landfill gas only", "Biodiesel only"], "correct": "Cement manufacture", "explanation": "The source lists cement applications.", "topic": "Industrial Solid Waste Management"}, {"q": "Manual industrial-waste handling can expose workers to:", "options": ["Cuts and chemical burns", "Only hearing loss", "Only dehydration", "No hazards"], "correct": "Cuts and chemical burns", "explanation": "The source describes cuts, burns and other hazards.", "topic": "Industrial Solid Waste Management"}, {"q": "Tannery/hide waste handlers may face risk of:", "options": ["Anthrax", "Malaria only", "Scurvy", "Rickets"], "correct": "Anthrax", "explanation": "Anthrax is specifically mentioned.", "topic": "Industrial Solid Waste Management"}, {"q": "Recommended protection for hazardous-waste handlers includes:", "options": ["Protective clothing", "Bare hands", "Open trucks only", "No training"], "correct": "Protective clothing", "explanation": "Protective clothing and education are recommended.", "topic": "Industrial Solid Waste Management"}, {"q": "Industrial waste transport is often by:", "options": ["Open trucks", "Sealed purpose-built vehicles always", "Aircraft", "Pipelines only"], "correct": "Open trucks", "explanation": "The source describes open trucks as typical in developing metropolitan areas.", "topic": "Industrial Solid Waste Management"}, {"q": "A manifest system establishes chain responsibility among:", "options": ["Generator, carrier and receiver", "Only generator and receiver", "Only carrier", "Only regulator"], "correct": "Generator, carrier and receiver", "explanation": "All three are named.", "topic": "Industrial Solid Waste Management"}, {"q": "Predominant disposal methods listed include:", "options": ["Landfill, incineration and composting", "Only recycling", "Only gasification", "Only pyrolysis"], "correct": "Landfill, incineration and composting", "explanation": "These are the three listed.", "topic": "Industrial Solid Waste Management"}, {"q": "Leachate is formed when infiltrating water:", "options": ["Migrates through waste and extracts soluble compounds/particles", "Burns waste", "Catalyzes methane", "Freezes waste"], "correct": "Migrates through waste and extracts soluble compounds/particles", "explanation": "That is the source definition.", "topic": "Industrial Solid Waste Management"}, {"q": "Leachate quantity is directly related to:", "options": ["External water entering the landfill", "Catalyst concentration", "Ash fusing point only", "Metal content only"], "correct": "External water entering the landfill", "explanation": "The source says it is a direct function of external water entering.", "topic": "Industrial Solid Waste Management"}, {"q": "A landfill site should consider:", "options": ["Geology, hydrogeology, topography and climate", "Only road width", "Only building height", "Only population"], "correct": "Geology, hydrogeology, topography and climate", "explanation": "These factors are explicitly discussed.", "topic": "Industrial Solid Waste Management"}, {"q": "A landfill cell uses a:", "options": ["Liner", "Catalyst", "Boiler", "Bomb calorimeter"], "correct": "Liner", "explanation": "The source defines a landfill cell as using a liner for isolation.", "topic": "Industrial Solid Waste Management"}, {"q": "A surface impoundment is designed to hold:", "options": ["Liquid wastes or wastes containing free liquids", "Only gases", "Only dry paper", "Only metals"], "correct": "Liquid wastes or wastes containing free liquids", "explanation": "That is the definition.", "topic": "Industrial Solid Waste Management"}, {"q": "Incineration is distinguished from open burning by controlled air, enclosed combustion and:", "options": ["Control of gaseous emissions", "No temperature", "No residence time", "Open access"], "correct": "Control of gaseous emissions", "explanation": "All three control features are given.", "topic": "Industrial Solid Waste Management"}, {"q": "The polluter-pays principle is emphasized for:", "options": ["Industrial waste treatment/service charges", "Catalyst manufacture", "Oxygen production", "Compost only"], "correct": "Industrial waste treatment/service charges", "explanation": "The source says the principle should be adhered to.", "topic": "Industrial Solid Waste Management"}, {"q": "CETPs are particularly useful for:", "options": ["Clusters of small-scale industries", "Only large thermal plants", "Only hospitals", "Only households"], "correct": "Clusters of small-scale industries", "explanation": "Small industries face space, technical and financial constraints.", "topic": "Industrial Solid Waste Management"}, {"q": "Closure/post-closure care includes:", "options": ["Final cover and drainage diversion", "Removing all monitoring", "Increasing infiltration", "Leaving free liquids"], "correct": "Final cover and drainage diversion", "explanation": "These are listed post-closure measures.", "topic": "Industrial Solid Waste Management"}, {"q": "The carbon-hydrogen report was published by the U.S. Public Health Service in:", "options": ["1970", "1990", "2000", "2020"], "correct": "1970", "explanation": "The report title page gives 1970.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The report's author is:", "options": ["Donald L. Wilson", "W. F. Schneider", "A. Obadiah", "A. J. Klee"], "correct": "Donald L. Wilson", "explanation": "The title page identifies Donald L. Wilson.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The method was developed mainly for determining:", "options": ["Carbon and hydrogen in solid waste", "Nitrogen only", "Sulfur only", "Moisture only"], "correct": "Carbon and hydrogen in solid waste", "explanation": "That is the report's purpose.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The selected analytical approach was:", "options": ["Dry combustion–purification–gravimetric", "Only titrimetric", "Only manometric", "Only ash relationship"], "correct": "Dry combustion–purification–gravimetric", "explanation": "The report selects the gravimetric approach with combustion and purification.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Normally the method uses approximately:", "options": ["1–2 g sample", "1–2 mg sample", "50 mg sample", "50 g sample"], "correct": "1–2 g sample", "explanation": "The report says normally 1–2 grams.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "A sample portion less than what mass should not be used?", "options": ["1 g", "5 g", "10 g", "100 g"], "correct": "1 g", "explanation": "The report explicitly says less than one gram should not be used.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The method can use as much as approximately:", "options": ["10 g", "100 g", "500 g", "0.1 g"], "correct": "10 g", "explanation": "Up to ten grams can be employed.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The report's conclusion gives a carbon range of approximately:", "options": ["0.46–83.31%", "10–20%", "90–100%", "0.01–7.80%"], "correct": "0.46–83.31%", "explanation": "That is the conclusion range.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The hydrogen range in the conclusion is:", "options": ["0.01–7.80%", "0.46–83.31%", "10–60%", "20–30%"], "correct": "0.01–7.80%", "explanation": "That is the stated range.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Carbon/hydrogen analysis is important in incineration for:", "options": ["Material-balance efficiency assessment", "Measuring landfill area only", "Measuring pH only", "Catalyst poisoning"], "correct": "Material-balance efficiency assessment", "explanation": "The report states this explicitly.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "How many basic carbon-analysis approaches are described?", "options": ["Six", "Three", "Four", "Ten"], "correct": "Six", "explanation": "The report lists six.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "In gravimetric analysis, CO2 is:", "options": ["Absorbed and weighed", "Titrated only", "Measured by manometer only", "Burned again"], "correct": "Absorbed and weighed", "explanation": "That is the gravimetric principle.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "In volumetric analysis, collected CO2 is:", "options": ["Titrated to an endpoint", "Weighed as a solid", "Converted to methane", "Ignored"], "correct": "Titrated to an endpoint", "explanation": "That is the definition.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The percent-ash relationship method uses a muffle at:", "options": ["600°C", "950°C", "200°C", "1400°C"], "correct": "600°C", "explanation": "The report gives 600°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The manometric method measures CO2 by:", "options": ["Volume displaced in a calibrated manometer", "Weight of ash", "Water absorption", "Color change only"], "correct": "Volume displaced in a calibrated manometer", "explanation": "That is the described principle.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The oxygen-flask method was considered hazardous because it:", "options": ["Could not completely combust all solid wastes and was hazardous to the analyst", "Used no oxygen", "Used only water", "Was too cold"], "correct": "Could not completely combust all solid wastes and was hazardous to the analyst", "explanation": "Both limitations are stated.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The gravimetric method was chosen partly because it also gives:", "options": ["Hydrogen content", "Nitrogen only", "Sulfur only", "Ash fusing point"], "correct": "Hydrogen content", "explanation": "The report explicitly says it also reveals hydrogen.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Which impurities were identified as affecting gravimetric results?", "options": ["Fluoro-compounds, sulfur oxides, nitrogen oxides and halogens", "Only water", "Only carbon dioxide", "Only sodium"], "correct": "Fluoro-compounds, sulfur oxides, nitrogen oxides and halogens", "explanation": "These are listed as gaseous interferences.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The furnace had how many individually controlled sections?", "options": ["Three", "Two", "Four", "Six"], "correct": "Three", "explanation": "The report specifies three.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The three furnace sections were:", "options": ["8, 12 and 4 inches", "4, 4 and 4 inches", "10, 10 and 10 inches", "12, 8 and 20 inches"], "correct": "8, 12 and 4 inches", "explanation": "These dimensions are stated.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The respective temperatures were:", "options": ["900, 800 and 200°C", "200, 800 and 900°C", "950, 600 and 100°C", "1400, 950 and 600°C"], "correct": "900, 800 and 200°C", "explanation": "The report gives 900, 800 and 200°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The superior replacement for the short ceramic tube was a:", "options": ["38-inch Vycor tube", "10-inch glass tube", "Copper pipe", "Plastic tube"], "correct": "38-inch Vycor tube", "explanation": "The report found a 38-inch Vycor tube superior.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The study evaluated how many variables?", "options": ["12", "6", "20", "30"], "correct": "12", "explanation": "The report says 12 variables.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The ceramic baffle was selected mainly because it was:", "options": ["Much less costly and adequate despite easier breakage", "More expensive", "More reactive", "Impossible to break"], "correct": "Much less costly and adequate despite easier breakage", "explanation": "Cost and adequate performance drove the decision.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The sample inserter should move the container about:", "options": ["1 inch per 5 minutes", "5 inches per minute", "1 inch per second", "10 inches per minute"], "correct": "1 inch per 5 minutes", "explanation": "That rate prevents violent reaction.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The combustion temperature was raised to about:", "options": ["950±5°C", "600±5°C", "200±5°C", "1400±5°C"], "correct": "950±5°C", "explanation": "The report gives 950±5°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Calcium carbonate decomposes at about:", "options": ["898°C", "98°C", "1400°C", "600°C"], "correct": "898°C", "explanation": "The report states 898°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Lead chromate removes:", "options": ["Oxides of sulfur", "Halogens", "Nitrogen oxides", "Water only"], "correct": "Oxides of sulfur", "explanation": "Lead chromate oxidizes sulfur dioxide toward nonvolatile lead sulfate.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Copper oxide converts:", "options": ["CO to CO2", "CO2 to CO", "H2O to H2", "SO2 to sulfur"], "correct": "CO to CO2", "explanation": "That is its stated role.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Silver wool removes:", "options": ["Halogens", "Sulfur oxides", "Water", "Carbon dioxide"], "correct": "Halogens", "explanation": "The report says silver wool removes halogens.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Lead dioxide removes:", "options": ["Oxides of nitrogen", "CO2", "Halogens", "Water"], "correct": "Oxides of nitrogen", "explanation": "That is the stated function.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The minimum usable oxygen flow is:", "options": ["250 cc/min", "50 cc/min", "1000 cc/min", "25 cc/min"], "correct": "250 cc/min", "explanation": "The report states 250 cc/min is the minimum usable rate.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The minimum sample combustion period at 250 cc/min is:", "options": ["60 minutes", "20 minutes", "30 minutes", "120 minutes"], "correct": "60 minutes", "explanation": "The report gives 60 minutes.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The carrier gas is:", "options": ["99.5% pure oxygen", "Pure nitrogen", "Air at 50% oxygen", "Carbon dioxide"], "correct": "99.5% pure oxygen", "explanation": "The report specifies 99.5% pure oxygen.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Ascarite is used in oxygen purification to remove:", "options": ["CO2", "Water only", "SO2 only", "Nitrogen oxides"], "correct": "CO2", "explanation": "The report states Ascarite removes carbon dioxide.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "A freshly packed combustion tube is dried for at least:", "options": ["2 hours", "2 minutes", "20 hours", "10 minutes"], "correct": "2 hours", "explanation": "The report specifies at least two hours.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The preferred CO2 absorbent over Ascarite is:", "options": ["Indicarb", "Drierite", "Silica gel", "Lead dioxide"], "correct": "Indicarb", "explanation": "Indicarb has greater capacity and cakes less.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Indicarb has approximately what greater CO2 capacity than Ascarite?", "options": ["50%", "5%", "100%", "10%"], "correct": "50%", "explanation": "The report states 50% greater capacity.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "A preferred CO2 exit-gas detection solution is:", "options": ["Barium hydroxide–thymolphthalein", "Sulfuric acid only", "Magnesium perchlorate", "Ascarite solution"], "correct": "Barium hydroxide–thymolphthalein", "explanation": "The report calls it more satisfactory.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The barium hydroxide–thymolphthalein solution changes from blue toward:", "options": ["Blue-white/white with CO2", "Red only", "Green", "Black"], "correct": "Blue-white/white with CO2", "explanation": "That is the reported color change.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The particle size for good precision should be:", "options": ["Less than 2 mm or pass #60 sieve", "Greater than 10 mm", "Exactly 20 mm", "1 cm minimum"], "correct": "Less than 2 mm or pass #60 sieve", "explanation": "The conclusion states this.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Organics residue preparation uses drying at:", "options": ["70°C", "105°C", "600°C", "950°C"], "correct": "70°C", "explanation": "The appendix says organics are dried at 70°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Residue fines are dried at:", "options": ["105°C", "70°C", "200°C", "1400°C"], "correct": "105°C", "explanation": "The appendix says fines are dried at 105°C.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Compost samples are usually dried at:", "options": ["70°C to constant weight", "950°C", "1400°C", "200°C"], "correct": "70°C to constant weight", "explanation": "The appendix describes 70°C drying.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The report says precision is strongly affected by:", "options": ["Sample preparation and uniformity", "Only furnace brand", "Only sample color", "Only room lighting"], "correct": "Sample preparation and uniformity", "explanation": "This is a major conclusion of the study.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The annual apparatus/chemical cost estimate was:", "options": ["$606", "$60,600", "$6.06", "$1000"], "correct": "$606", "explanation": "The cost section states $606 annually.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The approximate annual analytical capacity was:", "options": ["1500 analyses or 750 samples", "150 analyses only", "15,000 samples", "75 analyses"], "correct": "1500 analyses or 750 samples", "explanation": "The report gives 1500 analyses/750 samples.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "The initial cost of the special-built furnace was:", "options": ["$1000", "$10,000", "$100", "$606"], "correct": "$1000", "explanation": "The report gives $1000.", "topic": "Carbon & Hydrogen Determination Method"}, {"q": "Additional furnaces were estimated at about:", "options": ["$850 each", "$85 each", "$8,500 each", "$606 each"], "correct": "$850 each", "explanation": "The report states about $850.", "topic": "Carbon & Hydrogen Determination Method"}];
+
+
+// Structured study-notes content, adapted from the six source files.
+const KEY_NUMBERS = [
+  { value: "3", unit: "cylinders/day", label: "Assumed O₂ use on the cost slide" },
+  { value: "Rs 50M", unit: "/ 65 yrs", label: "Lifetime oxygen cost estimate" },
+  { value: ">1300°F", unit: "", label: "Gasification temperature" },
+  { value: "750–1500°F", unit: "", label: "Pyrolysis temperature" },
+  { value: ">1400°C", unit: "", label: "Plasma arc temperature" },
+  { value: "200–400", unit: "kWh/ton", label: "Plasma power consumption" },
+  { value: "≈90%", unit: "vol.", label: "Incineration volume reduction" },
+  { value: "≈75%", unit: "wt.", label: "Incineration weight reduction" },
+  { value: "66%", unit: "CH₄", label: "Typical biogas methane content" },
+  { value: "20–30%", unit: "", label: "Food fraction of MSW" },
+  { value: "30–40%", unit: "", label: "Silt/ash/inert fraction of MSW" },
+  { value: ">50%", unit: "moisture", label: "Spontaneous-combustion risk threshold" },
+  { value: "105°C", unit: "", label: "Moisture-content drying temperature" },
+  { value: "1100–1200°C", unit: "", label: "Typical ash fusing point" },
+  { value: "70.0", unit: "Mt/yr", label: "Fly ash generation (largest table entry)" },
+  { value: "500 ha", unit: "/ 30 yrs", label: "Land for a 1000-MW station's fly ash" },
+  { value: "1970", unit: "", label: "Year of the Carbon–Hydrogen report" },
+  { value: "950±5°C", unit: "", label: "Combustion temp, C/H method" },
+  { value: "250 cc/min", unit: "min. flow", label: "Minimum usable O₂ flow, C/H method" },
+  { value: "60 min", unit: "", label: "Minimum combustion period" },
+];
+
+const NOTES = [
+{
+  id: "intro",
+  title: "1 · Introduction to Waste to Energy",
+  chip: "27 Qs",
+  blocks: [
+    {
+      h: "What counts as waste",
+      p: "Waste is unwanted or unusable material — discarded after primary use, worthless or defective material, a by-product, and also framed as a potential source for a renewable green product. Solid waste specifically is material thrown away as useless by human and animal activities.",
+    },
+    {
+      h: "Sources & the energy crisis",
+      p: "Listed sources: residential, commercial, municipal, industrial, agriculture, hazardous, and treatment plant. The energy crisis is tied to demand rising with industrial development and population growth, while supply is described as far below actual demand.",
+    },
+    {
+      h: "Disposal methods",
+      list: [
+        "Physical removal — manual collection, sorted into reusable / decomposable / non-decomposable.",
+        "Dumping — transferring collected material from one site to another.",
+        "Compaction & bailing — bulldozer pressing, then compacted layers rolled and piled.",
+        "Sanitary landfill — isolates waste from environment until safe. Simple & economic, no segregation needed, land reclaimable — but needs large area, can odor, and wet-weather methane is a fire hazard.",
+        "Composting — biodegradable waste degraded in an oxygen-rich medium → manure that improves soil fertility.",
+        "Incineration — high-temperature burning; watch for dioxins, furans, cadmium, lead. Remove batteries & plastics first.",
+      ],
+    },
+    {
+      h: "The oxygen-cost illustration",
+      p: "3 cylinders/day × Rs.700 = Rs.2,100/day → Rs.7,66,500/year → ≈ Rs.50 million over 65 years. Used to dramatize why trees (the real oxygen source) matter. Oxygen itself: colourless, odourless, tasteless gas, symbol O, atomic number 8.",
+    },
+    {
+      h: "Framing",
+      p: "Fossil fuels are called a \"one-time bonanza\" with supplies set to certainly decline. Sustainable solutions listed: pollution-reducing technology, biodiversity protection, better disposal/recycling, and alternative fuels.",
+    },
+  ],
+},
+{
+  id: "catalysis",
+  title: "2 · Catalysis",
+  chip: "39 Qs",
+  blocks: [
+    {
+      h: "Core definition",
+      p: "A catalyst changes reaction rate while remaining chemically unchanged at the end — the process is catalysis. Mechanistically, it lowers the activation barrier by opening a new reaction pathway. It never shifts the equilibrium position, only the rate of reaching it.",
+    },
+    {
+      h: "Named examples",
+      list: [
+        "Ni / Pt — hydrogenation",
+        "Fe — Haber process",
+        "Rh / Pd — catalytic converters",
+        "Al₂O₃ — dehydration reactions",
+        "V₂O₅ — Contact Process",
+      ],
+    },
+    {
+      h: "Homogeneous vs heterogeneous",
+      p: "Homogeneous: catalyst & reactants share one phase, catalyst is evenly distributed, often multi-step, transition-metal ions act via oxidation-state changes (e.g. Cu²⁺ catalysing Fe³⁺ + V³⁺ → Fe²⁺ + V⁴⁺). Example: conc. H₂SO₄ catalysing esterification.",
+      list: [
+        "Heterogeneous ('contact catalysis'): catalyst & reactants in different phases. Sequence: adsorption → reaction → desorption, at active sites.",
+        "Gas phase: 2SO₂ + O₂ →[Pt]→ 2SO₃",
+        "Liquid phase: H₂O₂ →[Pt]→ 2H₂O + O₂",
+        "Solid phase: 2KClO₃ →[MnO₂]→ 2KCl + 3O₂",
+      ],
+    },
+    {
+      h: "Poisoning & autocatalysis",
+      p: "A poison destroys catalyst activity — e.g. As₂O₃ poisoning the Pt catalyst in SO₂ oxidation — either by preferential adsorption on the surface or by chemically combining with it. Autocatalysis: a reaction's own product acts as catalyst, e.g. CH₃COOH catalysing ester hydrolysis.",
+    },
+    {
+      h: "Enzymes",
+      p: "Highly effective biological (homogeneous) catalysts, giving specificity via the lock-and-key mechanism. Activity rises with temperature until denaturation, and peaks with substrate concentration once all active sites are occupied.",
+      list: [
+        "Invertase — inversion of cane sugar",
+        "Zymase — glucose → ethanol",
+        "Urease — hydrolysis of urea",
+      ],
+    },
+  ],
+},
+{
+  id: "conversion",
+  title: "3 · Conversion Devices / Thermal Conversion",
+  chip: "36 Qs",
+  blocks: [
+    {
+      h: "Four thermal routes",
+      list: [
+        "Incineration — complete oxidation, energy recovery. Types: mass burn, refuse-derived fuel (RDF).",
+        "Gasification — partial oxidation with air / pure O₂ / O₂-enriched air / H₂ / steam, >1300°F. More flexible than incineration; more complex than incineration or pyrolysis. Products: electricity, methane, hydrogen, ethanol, synthetic diesel, chemicals.",
+        "Pyrolysis — thermal degradation with no/limited oxygen, 750–1500°F (lower than gasification). Products: pyrolytic oil & gas, solid char; distribution depends on temperature.",
+        "Plasma arc — electrical-arc heating, >1400°C, hot enough to slag ash; 200–400 kWh/ton. Originated with SKF Steel (Sweden); plasma direct melting reactor by Westinghouse Plasma Corp. Extended to hazardous feedstocks (contaminated soil, low-level radioactive & medical waste). Commercial MSW-scale plants noted in Japan.",
+      ],
+    },
+    {
+      h: "Incineration trade-offs",
+      p: "Pros: ≈90% volume / 75% weight reduction, immediate reduction, on-site treatment possible, controlled discharges, ash usually non-putrescible/sterile/inert, small footprint, heat recovery can offset cost. Cons: high capital cost, need for skilled boiler operators, non-combustible residues, sometimes needs supplemental fuel. Ash can be reused in construction fill, roads, landfill cover, cement blocks, and acid-mine-drainage treatment.",
+    },
+    {
+      h: "Anaerobic digestion",
+      p: "Anaerobic = without oxygen; aerobic = with oxygen. Digestate/digester residue is the AD effluent. Biogas — gas produced by microorganisms anaerobically — is typically 66% methane. The biogas digester is a covered vessel/reactor housing the process.",
+    },
+  ],
+},
+{
+  id: "msw",
+  title: "4 · Municipal Solid Waste (MSW)",
+  chip: "39 Qs",
+  blocks: [
+    {
+      h: "Definition & scale",
+      p: "MSW = residential + commercial/institutional + construction & demolition + municipal-service wastes — explicitly excluding industries and hospitals. City figures (tons/day): Delhi 5700, Bombay 5355, Chennai 3124, Calcutta 3692, Bangalore 2000, Ahmadabad 1683, Hyderabad 1566, Jaipur 580. Country figures: USA 236000, Japan 139729, India 110231, South Korea 49000, Vietnam 42095, Philippines 27397, Singapore 6849, Malaysia 19000.",
+    },
+    {
+      h: "Composition ranges",
+      list: [
+        "Food 20–30% · Yard waste 20–30% · Silt/ash/inert 30–40%",
+        "Plastics 4–6% · Cardboard 3–4% · Paper 3–5%",
+        "Rubber 1–2% · Wood 1–2%",
+        "Textile 0.2–0.5% · Leather 0.2–0.5% · Metals 0.2–0.5% · Glass 0.2–0.7%",
+      ],
+    },
+    {
+      h: "Physical properties",
+      p: "Specific weight = (Wwc − Wc)/Vc, measured with a 60 cm × 60 cm × 60 cm overflowing container (avoid fine powder). Moisture content MC = (Ww − Wd)/Ww × 100, dried at 105°C; above 50% moisture, high-organic waste risks spontaneous combustion if undisturbed. Representative particle size Lw = (lwh)^(1/3). Hydraulic conductivity K = Cd²γ/µ — compacted waste has lower permeability.",
+    },
+    {
+      h: "Chemical properties",
+      p: "Proximate analysis: volatile combustible matter (ignition loss at 950°C, covered crucible), fixed carbon (residue after volatiles), ash (residue in open crucible). Ultimate analysis: C, H, O, N, S — C/N ratio matters for composting. Example composition: C 50.0%, H 6.5%, O 32.0%, N 2.5%, S 0.3%, ash 5.0%.",
+    },
+    {
+      h: "Energy content",
+      p: "Modified Dulong formula: Energy (Btu/lb) = 145C + 610(H − O/8) + 40S + 10N, using mass fractions. Ash fusing point (clinker formation) typically 1100–1200°C. Nitrogen via Kjeldahl–Gunning/acid titration; sulfur via Eschka or bomb washing (precipitated as BaSO₄).",
+    },
+  ],
+},
+{
+  id: "industrial",
+  title: "5 · Industrial Solid Waste Management",
+  chip: "52 Qs",
+  blocks: [
+    {
+      h: "Who's responsible",
+      p: "Not just local bodies — generating industries must manage their own waste and get SPCB authorization, ideally with joint mechanisms with local bodies. Common problems: no dedicated disposal sites, small industries skipping consent, non-conforming plant locations, weak SPCB/urban-body coordination.",
+    },
+    {
+      h: "Major generators & tonnages (Mt/year)",
+      list: [
+        "Fly ash (thermal power) — 70.0",
+        "Limestone wastes — 50.0",
+        "Blast furnace/steel slag — 35.0",
+        "Iron tailing — 11.25",
+        "Phosphogypsum — 4.5",
+        "Lime sludge / red mud / coal washery dust — 3.0 each",
+        "Kiln dust — 1.6, copper slag — 0.0164, brine mud — 0.02, mica scraper waste — 0.005",
+      ],
+    },
+    {
+      h: "Reuse pathways",
+      p: "Fly ash → bricks, cement, lightweight aggregate. Blast-furnace slag → granulated slag cement, road subgrade. Phosphogypsum → gypsum boards, ceiling tiles, artificial marble. Red mud → corrugated sheets, composite panel doors (also stored in tailing ponds; can enter rivers in monsoon). Lime sludge → recovery limited by high silica content.",
+    },
+    {
+      h: "Waste-minimisation framework",
+      p: "Two-tier approach: prevention (source minimisation) and control (treatment/disposal). Four minimisation groups: inventory management/improved operations, equipment modification, production-process changes, and recycling/reuse (including waste exchange). Payback examples: textile 1.05 yrs, cement 1.50 yrs, alcohol 2.30 yrs, food processing 2.47 yrs, viscose rayon 5.5 yrs.",
+    },
+    {
+      h: "Handling, transport, hazards",
+      p: "Manual handling is common in developing regions — risks include cuts, burns, respiratory issues, and anthrax in tannery/hide waste. Transport often uses open trucks with weak manifesting. Inhalation is the most common (and hardest-to-control) workplace exposure route; an adult male breathes ≈10 m³ air in a working day.",
+    },
+    {
+      h: "Landfill & incineration",
+      p: "Leachate = liquid formed as infiltrating water dissolves soluble compounds and carries particulates through waste; its volume tracks external water ingress. Site selection weighs geology, hydrogeology, topography, climate. Incineration ≠ open burning: it needs controlled air, an enclosed chamber with residence time, and regulated gaseous emissions. A manifest system chains responsibility across generator, carrier, and receiver. CETPs help small-scale industrial clusters share treatment costs.",
+    },
+  ],
+},
+{
+  id: "carbonh",
+  title: "6 · Carbon & Hydrogen Determination Method",
+  chip: "49 Qs",
+  blocks: [
+    {
+      h: "Origin & goal",
+      p: "A 1970 U.S. Public Health Service Bureau of Solid Waste Management report by Donald L. Wilson, developing a macroanalytical method for total carbon and hydrogen in solid waste — overcoming heterogeneity and interfering substances. Method: dry combustion → purification → gravimetric analysis, yielding both C and H.",
+    },
+    {
+      h: "Six candidate approaches",
+      p: "Gravimetric (chosen — also reveals hydrogen), volumetric (titrate collected CO₂), percent-ash relationship (600°C muffle), alkalimetric, manometric (gas volume in a calibrated manometer), and oxygen-flask (rejected — incomplete combustion risk & analyst hazard).",
+    },
+    {
+      h: "Apparatus",
+      p: "Furnace: 2-inch bore, originally a 30-inch ceramic tube (too short) later swapped for a superior 38-inch Vycor tube. Three independently controlled zones of 8, 12, 4 inches at 900°C, 800°C, 200°C. Twelve variables were investigated (baffle type, insertion rate, temperature, packing, furnace position, O₂ flow, analysis time, conditioning, boats, absorption bulbs, accelerators, exit-detection solution).",
+    },
+    {
+      h: "Packing chemistry",
+      list: [
+        "Platinised asbestos / Al₂O₃ — Pt converts methyl groups to CO₂; Al₂O₃ removes fluoro-compounds.",
+        "Lead chromate — oxidises SO₂ → SO₃ → lead sulfate, works ~600°C.",
+        "Copper oxide — CO → CO₂, works ~800°C.",
+        "Silver wool — removes halogens.",
+        "Lead dioxide — removes NOₓ (hygroscopic, so blanks use an unpacked tube).",
+      ],
+    },
+    {
+      h: "Operating parameters",
+      p: "Combustion raised to 950±5°C (CaCO₃ decomposes at 898°C, so this ensures full conversion). Sample inserted slowly — 1 inch per 5 minutes — into the hot zone to avoid violent ejection. Oxygen: 99.5% pure, minimum usable flow 250 cc/min, minimum combustion period 60 minutes. Purification train: conc. H₂SO₄ (water/SO₂) → Mg(ClO₄)₂ (water) → Ascarite (CO₂) → activated alumina (water from the Ascarite reaction). Indicarb preferred over Ascarite for CO₂ absorption (50% more capacity, cakes less).",
+    },
+    {
+      h: "Sample prep & results",
+      p: "Particle size < 2 mm or through a #60 sieve, thorough mixing, thorough drying. Reported usable ranges: carbon ≈0.46–83.31%, hydrogen ≈0.01–7.80%. Annual apparatus/chemical cost ≈$606, ≈1500 analyses (750 samples)/year, ≈1560 man-hours. Furnace cost: $1000 initial, ≈$850 per additional unit; one conditioned train handles 14 duplicate samples before reconditioning.",
+    },
+  ],
+},
+];
+
+
+// =========================================================
+// WASTE → ENERGY · Revision Console — app logic
+// =========================================================
+
+/* ---------- helpers ---------- */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ---------- tab switching ---------- */
+const tabBtns = document.querySelectorAll(".tab-btn");
+const panels = { notes: document.getElementById("panel-notes"), quiz: document.getElementById("panel-quiz") };
+tabBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    tabBtns.forEach(b => { b.classList.remove("is-active"); b.setAttribute("aria-selected", "false"); });
+    btn.classList.add("is-active"); btn.setAttribute("aria-selected", "true");
+    Object.values(panels).forEach(p => p.classList.remove("is-active"));
+    panels[btn.dataset.tab].classList.add("is-active");
+  });
+});
+
+/* =========================================================
+   STUDY NOTES
+   ========================================================= */
+function renderNumbersStrip(){
+  const strip = document.getElementById("numbers-strip");
+  strip.innerHTML = KEY_NUMBERS.map(n => `
+    <div class="num-card">
+      <span class="num-value">${n.value}<span class="num-unit"> ${n.unit}</span></span>
+      <span class="num-label">${n.label}</span>
+    </div>
+  `).join("");
+}
+
+function renderNotes(){
+  const acc = document.getElementById("notes-accordion");
+  acc.innerHTML = NOTES.map((section, idx) => `
+    <div class="acc-item${idx === 0 ? " is-open" : ""}" data-id="${section.id}">
+      <button class="acc-head" aria-expanded="${idx === 0}">
+        <span class="acc-head-left">${section.title} <span class="acc-chip">${section.chip}</span></span>
+        <svg class="acc-caret" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="acc-body">
+        <div class="acc-body-inner">
+          ${section.blocks.map(b => `
+            <div class="note-block">
+              <h4>${b.h}</h4>
+              ${b.p ? `<p>${b.p}</p>` : ""}
+              ${b.list ? `<ul>${b.list.map(li => `<li>${li}</li>`).join("")}</ul>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+  acc.querySelectorAll(".acc-item").forEach(item => {
+    item.querySelector(".acc-head").addEventListener("click", () => {
+      const isOpen = item.classList.contains("is-open");
+      item.classList.toggle("is-open", !isOpen);
+      item.querySelector(".acc-head").setAttribute("aria-expanded", String(!isOpen));
+    });
+  });
+}
+
+/* =========================================================
+   QUIZ ENGINE
+   ========================================================= */
+const stages = {
+  setup: document.getElementById("quiz-setup"),
+  active: document.getElementById("quiz-active"),
+  results: document.getElementById("quiz-results"),
+};
+function showStage(name){
+  Object.values(stages).forEach(s => s.classList.remove("is-active"));
+  stages[name].classList.add("is-active");
+}
+
+const topicSelect = document.getElementById("topic-select");
+const lengthSelect = document.getElementById("length-select");
+const setupMeta = document.getElementById("setup-meta");
+
+function populateTopics(){
+  const topics = [...new Set(QUESTIONS.map(q => q.topic))];
+  topics.forEach(t => {
+    const count = QUESTIONS.filter(q => q.topic === t).length;
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = `${t} (${count})`;
+    topicSelect.appendChild(opt);
+  });
+}
+
+function updateSetupMeta(){
+  const pool = getPool(topicSelect.value);
+  setupMeta.textContent = `Pool available: ${pool.length} question${pool.length === 1 ? "" : "s"} for this filter.`;
+}
+function getPool(topicVal){
+  return topicVal === "__all__" ? QUESTIONS : QUESTIONS.filter(q => q.topic === topicVal);
+}
+topicSelect.addEventListener("change", updateSetupMeta);
+lengthSelect.addEventListener("change", updateSetupMeta);
+
+/* runtime quiz state */
+let session = {
+  items: [],       // array of { q, options(shuffled), correct, explanation, topic }
+  index: 0,
+  score: 0,
+  answers: [],      // per-question: { picked, correct, isRight, q, topic, explanation }
+};
+
+function buildSession(pool, length){
+  const chosen = length === "all" ? shuffle(pool) : shuffle(pool).slice(0, Math.min(Number(length), pool.length));
+  session.items = chosen.map(q => {
+    const opts = shuffle(q.options);
+    return { q: q.q, options: opts, correct: q.correct, explanation: q.explanation, topic: q.topic };
+  });
+  session.index = 0;
+  session.score = 0;
+  session.answers = [];
+}
+
+document.getElementById("start-quiz-btn").addEventListener("click", () => {
+  const pool = getPool(topicSelect.value);
+  if(pool.length === 0) return;
+  buildSession(pool, lengthSelect.value);
+  showStage("active");
+  renderQuestion();
+});
+
+document.getElementById("quit-quiz-btn").addEventListener("click", () => {
+  if(session.answers.length === 0){ showStage("setup"); return; }
+  finishSession();
+});
+
+const gaugeFill = document.getElementById("gauge-fill");
+const GAUGE_CIRC = 2 * Math.PI * 60; // r=60
+
+function updateHud(){
+  const total = session.items.length;
+  const answered = session.answers.length;
+  document.getElementById("gauge-current").textContent = answered;
+  document.getElementById("gauge-total").textContent = total;
+  const frac = total ? answered / total : 0;
+  gaugeFill.style.strokeDasharray = GAUGE_CIRC;
+  gaugeFill.style.strokeDashoffset = GAUGE_CIRC * (1 - frac);
+
+  document.getElementById("hud-score").textContent = session.score;
+  document.getElementById("hud-accuracy").textContent = answered ? Math.round((session.score / answered) * 100) + "%" : "—";
+  const topicVal = topicSelect.value;
+  document.getElementById("hud-topic").textContent = topicVal === "__all__" ? "All" : topicVal.split(" ")[0];
+}
+
+function renderQuestion(){
+  const item = session.items[session.index];
+  document.getElementById("qcard-index").textContent = `Q${session.index + 1} / ${session.items.length}`;
+  document.getElementById("qcard-topic-tag").textContent = item.topic;
+  document.getElementById("qcard-question").textContent = item.q;
+
+  const optWrap = document.getElementById("qcard-options");
+  optWrap.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+  item.options.forEach((optText, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${optText}</span>`;
+    btn.addEventListener("click", () => handleAnswer(optText, btn));
+    optWrap.appendChild(btn);
+  });
+
+  const fb = document.getElementById("qcard-feedback");
+  fb.className = "feedback";
+  fb.textContent = "";
+
+  const nextBtn = document.getElementById("next-btn");
+  nextBtn.disabled = true;
+  nextBtn.textContent = "Answer to continue";
+
+  updateHud();
+}
+
+function handleAnswer(picked, btnEl){
+  const item = session.items[session.index];
+  const isRight = picked === item.correct;
+  if(isRight) session.score++;
+
+  session.answers.push({
+    q: item.q, topic: item.topic, picked, correct: item.correct,
+    isRight, explanation: item.explanation,
+  });
+
+  const allBtns = document.querySelectorAll("#qcard-options .opt-btn");
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const label = b.querySelector("span:last-child").textContent;
+    if(label === item.correct) b.classList.add("is-correct");
+    else if(b === btnEl) b.classList.add("is-wrong");
+    else b.classList.add("is-dim");
+  });
+
+  const fb = document.getElementById("qcard-feedback");
+  fb.classList.add("is-visible", isRight ? "is-correct" : "is-wrong");
+  fb.innerHTML = `<strong>${isRight ? "Correct." : "Not quite."}</strong> ${item.explanation}`;
+
+  const nextBtn = document.getElementById("next-btn");
+  nextBtn.disabled = false;
+  nextBtn.textContent = session.index === session.items.length - 1 ? "See results" : "Next question →";
+
+  updateHud();
+}
+
+document.getElementById("next-btn").addEventListener("click", () => {
+  if(session.index < session.items.length - 1){
+    session.index++;
+    renderQuestion();
+  } else {
+    finishSession();
+  }
+});
+
+/* ---------- results ---------- */
+function finishSession(){
+  showStage("results");
+  const total = session.answers.length;
+  const correct = session.answers.filter(a => a.isRight).length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+
+  const rGaugeFill = document.getElementById("results-gauge-fill");
+  const RC = 2 * Math.PI * 68;
+  rGaugeFill.style.strokeDasharray = RC;
+  rGaugeFill.style.strokeDashoffset = RC * (1 - pct / 100);
+  rGaugeFill.style.stroke = pct >= 70 ? "var(--green)" : pct >= 40 ? "var(--amber)" : "var(--red)";
+  document.getElementById("results-pct").textContent = `${correct}/${total}`;
+
+  // breakdown by topic
+  const byTopic = {};
+  session.answers.forEach(a => {
+    byTopic[a.topic] = byTopic[a.topic] || { correct: 0, total: 0 };
+    byTopic[a.topic].total++;
+    if(a.isRight) byTopic[a.topic].correct++;
+  });
+  const bd = document.getElementById("results-breakdown");
+  bd.innerHTML = Object.entries(byTopic).map(([topic, d]) => `
+    <div class="bd-row">
+      <span class="bd-topic">${topic}</span>
+      <span class="bd-bar-track"><span class="bd-bar-fill" style="width:${(d.correct/d.total)*100}%"></span></span>
+      <span class="bd-frac">${d.correct}/${d.total}</span>
+    </div>
+  `).join("");
+
+  // review list — wrong first, then correct, collapsed nicely
+  const reviewList = document.getElementById("review-list");
+  const sorted = [...session.answers].sort((a, b) => (a.isRight === b.isRight) ? 0 : (a.isRight ? 1 : -1));
+  reviewList.innerHTML = sorted.map(a => `
+    <div class="review-item ${a.isRight ? "is-correct" : ""}">
+      <div class="review-q">${a.q}</div>
+      <div class="review-row"><span class="lbl">Your answer</span><span class="${a.isRight ? "" : "review-your"}">${a.picked}</span></div>
+      ${!a.isRight ? `<div class="review-row"><span class="lbl">Correct</span><span class="review-correct">${a.correct}</span></div>` : ""}
+      <div class="review-row"><span class="lbl">Why</span>${a.explanation}</div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("restart-btn").addEventListener("click", () => {
+  showStage("setup");
+  updateSetupMeta();
+});
+
+document.getElementById("retry-missed-btn").addEventListener("click", () => {
+  const missed = session.answers.filter(a => !a.isRight).map(a => QUESTIONS.find(q => q.q === a.q));
+  if(missed.length === 0){ showStage("setup"); updateSetupMeta(); return; }
+  buildSession(missed, "all");
+  showStage("active");
+  renderQuestion();
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderNumbersStrip();
+renderNotes();
+populateTopics();
+updateSetupMeta();
+
+</script>
+</body>
+</html>
